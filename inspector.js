@@ -1,17 +1,34 @@
 const {
+	BlockControls,
 	InspectorControls,
 	__experimentalSpacingSizesControl: SpacingSizesControl,
 } = wp.blockEditor;
+
 const {
 	Disabled,
 	__experimentalSpacer: Spacer,
 	ToggleControl,
+	ToolbarButton,
 	__experimentalToolsPanelItem: ToolsPanelItem,
 } = wp.components;
 const { createElement: el } = wp.element;
 
 const gapLabel = 'Gap';
 const gapSides = [ 'vertical', 'horizontal' ];
+
+export const Controls = ( { setImages } ) => {
+	return el(
+		BlockControls,
+		{ group: 'block' },
+		el( ToolbarButton, {
+			icon: 'controls-repeat',
+			label: 'First to last',
+			onClick: () => {
+				setImages( ([ one, ...rest ]) => [ ...rest, one ] )
+			}
+		} )
+	)
+}
 
 export const Inspector = ( { clientId, attributes, setAttributes, declaredAttributes } ) => {
 	const { usePadding } = attributes.gap;
