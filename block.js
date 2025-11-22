@@ -154,9 +154,10 @@ const getImages = async () => {
 	console.log('pexeling', {query, page})
 	const { photos } = await client.photos.search({ query, page, per_page: 24 });
 	return photos.map(
-		( { src: { large }, width, height } ) => ( {
+		( { avg_color, src: { large }, width, height } ) => ( {
 			src: large,
-			aspectRatio: width / height
+			aspectRatio: width / height,
+			style: { background: avg_color }
 		} )
 	)
 };
