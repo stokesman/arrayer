@@ -16,7 +16,7 @@ const { createElement: el } = wp.element;
 const gapLabel = 'Gap';
 const gapSides = [ 'vertical', 'horizontal' ];
 
-export const Controls = ( { setImages } ) => {
+export const Controls = ( { attributes, setAttributes } ) => {
 	return el(
 		BlockControls,
 		{ group: 'block' },
@@ -24,7 +24,8 @@ export const Controls = ( { setImages } ) => {
 			icon: 'controls-repeat',
 			label: 'First to last',
 			onClick: () => {
-				setImages( ([ one, ...rest ]) => [ ...rest, one ] )
+				const [ one, ...rest ] = attributes.images;
+				setAttributes( { images: [ ...rest, one ] } );
 			}
 		} )
 	)

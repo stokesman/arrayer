@@ -34,6 +34,7 @@ function block_editor_scripts() {
 		[
 			'wp-blocks',
 			'wp-block-editor',
+			'wp-components',
 			'wp-element',
 			'pexels',
 		],

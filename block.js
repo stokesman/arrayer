@@ -1,6 +1,7 @@
 ( ( wp ) => {
 const { registerBlockType } = wp.blocks;
-const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
+const { Button, Placeholder } = wp.components;
+const { createElement: el, Fragment } = wp.element;
 const { useBlockProps, getSpacingPresetCssVar } = wp.blockEditor;
 
 const BLOCK_NS = 's8/';
@@ -60,52 +61,16 @@ registerBlockType( BLOCK_NS + NAME, {
 	attributes: declaredAttributes,
 	supports,
 
-	edit: ( { attributes, clientId, setAttributes }) => {
-		const [ images, setImages ] = useState();
-		const mountedRef = useRef( false );
-
-		// Populates images from Pexels if a API key is available and otherwise some dummy images.
-		useEffect( () => {
-			// Avoid running twice in when StrictMode is active mostly to avoid making an
-			// extraneous request to the Pexels API.
-			if ( mountedRef.current ) return;
-			mountedRef.current = true;
-
-			if ( !PEXELS_KEY ) {
-				setImages( Array.from({ length: 28 }, (v, i) => {
-					const width = [250, 300, 450, 600, 650][ Math.floor( Math.random() * 5 ) ];
-					const height = [250, 300, 450, 600, 650][ Math.floor( Math.random() * 5 ) ];
-					return {
-						src: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
-						style: {
-							background: ['mistyrose', 'papayawhip', 'antiquewhite', 'gainsboro', 'cornsilk' ][ Math.floor( Math.random() * 5 ) ],
-							aspectRatio: `${width} / ${height}`,
-						},
-						aspectRatio: width / height
-					}
-				}))
-			} else {
-				const client = window.pexels.createClient( PEXELS_KEY );
-				const query = ['winding', 'rolling', 'bokeh'][ Math.floor( Math.random() * 3 ) ];
-				const page = Math.ceil(Math.random() * 9);
-				console.log('pexeling', {query, page})
-				client.photos
-					.search({ query, page, per_page: 24 })
-					.then(({ photos }) => setImages(
-						photos.map( ( { src: { large }, width, height } ) => ( {
-							src: large,
-							aspectRatio: width / height
-						} ) ) )
-					);
-			}
-		}, [] );
+	edit: ( { attributes, clientId, setAttributes } ) => {
+		const { images } = attributes;
+		const hasImages = images?.length > 0;
 
 		const blockProps = useBlockProps( {
 			style: getGapStyle( attributes ),
 		} );
 
 		let innards = null;
-		if ( images ) {
+		if ( hasImages )
 			innards = images.map( ( { src, aspectRatio, style }, index ) => {
 				return el( 'img', {
 					src,
@@ -115,23 +80,86 @@ registerBlockType( BLOCK_NS + NAME, {
 					className: getAspectClass( aspectRatio ),
 				} )
 			} );
-		}
+
+		let placehold;
+		if ( ! innards )
+			placehold = images?.length === 0
+				? 'fetchin’ fotos…'
+				: Placehold( { setAttributes } );
 
 		return el(Fragment, null,
-			el( Controls, { setImages } ),
+			hasImages && el( Controls, { attributes, setAttributes } ),
 			el( Inspector, {
 				attributes,
 				clientId,
 				setAttributes,
 				declaredAttributes,
 			} ),
-			el('div', blockProps, innards
-				? el('div', {className: 'wp-block-s8-demo-masonry/liner'}, innards)
-				: 'fetchin’ fotos…' ),
+			el( 'div', blockProps, innards
+				? el('div', { className: 'wp-block-s8-demo-masonry/liner' }, innards)
+				: placehold ),
 		);
 	},
 	save: () => null
 } );
+
+const Placehold = ( { setAttributes } ) => {
+	return el(
+		Placeholder,
+		{
+			icon,
+			label: 'Gridonkadonk/Masonrico/Onry',
+			instructions: 'Get ya some fotos…',
+		},
+		el( Button, {
+			onClick: async () => {
+				if ( PEXELS_KEY ) setAttributes({ images: [] });
+				setAttributes({ images: await getImages() });
+			},
+			children: 'Fetch dem fotos…',
+		} )
+	)
+}
+
+const tiniestGif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+// Populates images from Pexels if a API key is available and otherwise some dummy images.
+const getImages = async () => {
+	if ( !PEXELS_KEY ) return Array.from(
+		{ length: 28 },
+		(v, i) => {
+			const width = [250, 300, 450, 600, 650][ Math.floor( Math.random() * 5 ) ];
+			const height = [250, 300, 450, 600, 650][ Math.floor( Math.random() * 5 ) ];
+			return {
+				src: tiniestGif,
+				style: {
+					background: [
+						'peachpuff',
+						'papayawhip',
+						'floralwhite',
+						'cornsilk',
+						'gainsboro',
+						'whitesmoke'
+					][ Math.floor( Math.random() * 6 ) ],
+					aspectRatio: `${width} / ${height}`,
+				},
+				aspectRatio: width / height
+			}
+		}
+	);
+
+	const client = window.pexels.createClient( PEXELS_KEY );
+	const query = ['winding', 'rolling', 'bokeh'][ Math.floor( Math.random() * 3 ) ];
+	const page = Math.ceil(Math.random() * 9);
+	console.log('pexeling', {query, page})
+	const { photos } = await client.photos.search({ query, page, per_page: 24 });
+	return photos.map(
+		( { src: { large }, width, height } ) => ( {
+			src: large,
+			aspectRatio: width / height
+		} )
+	)
+};
 
 const getGapStyle = ( { gap, style = {} } ) => {
 	const gapValues = gap.usePadding
