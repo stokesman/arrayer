@@ -18,6 +18,7 @@
 
 	&[class] {
 		pointer-events: auto; /* until gutenberg stops setting this to none */
+		cursor: default;
 	}
 }
 
