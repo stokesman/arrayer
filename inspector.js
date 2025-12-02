@@ -60,7 +60,7 @@ const methodIcons = {
 		el( Rect, { x: 16, y:  4, width: 6, height: 10 } ),
 		el( Rect, { x:  2, y: 13, width: 6, height:  6 } ),
 		el( Rect, { x:  9, y:  9, width: 6, height:  8 } ),
-		el( Rect, { x: 16, y: 15, width: 6, height:  3 } ),
+		el( Rect, { x: 16, y: 15, width: 6, height:  4 } ),
 	),
 };
 
