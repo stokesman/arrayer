@@ -1,10 +1,10 @@
 {
 	"apiVersion": 3,
 	"name": "s8/demo-masonry",
-	"title": "Masonry",
+	"title": "Arrayer",
 	"icon": "schedule",
-	"description": "Demo use of WP bundled Masonry library in a block.",
-	"category": "widgets",
+	"description": "Array images in masonry-like splendor.",
+	"category": "media",
 	"attributes": {
 		"gap": {
 			"type": "object",
@@ -15,6 +15,14 @@
 		},
 		"images": {
 			"type": "array"
+		},
+		"method": {
+			"type": "string",
+			"enum": [ "biaxial", "columnar" ],
+			"default": "biaxial"
+		},
+		"breakpointSet": {
+			"type": "integer"
 		}
 	},
 	"textdomain": "s8",
@@ -31,5 +39,6 @@
 		}
 	},
 	"style": "file:view.css",
-	"editorStyle": "file:editor.css"
+	"editorStyle": "file:editor.css",
+	"editorScript": "file:block.js"
 }

@@ -1,46 +1,137 @@
-.wp-block-s8-demo-masonry {
-	box-sizing: border-box;
-	container: gridonkadonk / inline-size;
-}
-.wp-block-s8-demo-masonry\/liner {
-	display: grid;
-	grid-template-columns: repeat(12, calc((100cqi - var(--column-gap, 0px) * 11) / 12));
-	grid-auto-rows: calc((100cqi - var(--column-gap, 0px) * 11) / 12);
-	grid-auto-flow: dense;
-	gap: var(--row-gap) var(--column-gap);
+/* Note: JS moves these styles into the body element they have precedence over
+   the wp-components CSS-in-JS styles and less specific selectors can be used. */
+
+/* CONTENT */
+.wp-block-s8-demo-masonry img[class] {
+	pointer-events: auto; /* until gutenberg stops setting this to none */
+	cursor: default;
 }
 
-.wp-block-s8-demo-masonry img {
-	margin-bottom: var(--row-gap, 0);
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
+/* UI */
+.s8-arrayer\/place-overlay {
+	/* Keep behind the block toolbar. I hoped another slot like "__unstable-block-tools-after"
+	   would make this unnecessary but at the moment there’s no difference. */
+	z-index: 30;
 
-	&[class] {
-		pointer-events: auto; /* until gutenberg stops setting this to none */
-		cursor: default;
+	/* Style selected outline with prejudice. Mostly match Gutenberg’s but with additional
+	   semi-transparent white underlay for contrast ensurance. I begrudge not using
+	   `outline: auto` though. */
+	box-shadow: inset 0 0 0 2.5px #fffa;
+	outline: 1px solid #fffa;
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		box-shadow: inset 0 0 0 1.5px var(--wp-admin-theme-color);
+	}
+
+	&, & > .components-popover__content {
+		pointer-events: none;
+	}
+
+	> .components-popover__content {
+		display: flex;
+	}
+}
+.s8-arrayer\/place-pill {
+	margin: auto;
+	box-shadow: 0 0 0 2px var( --gc, #fff8 );
+	background: #fff;
+	padding: 4px;
+	border-radius: 9em;
+}
+[class].s8-arrayer\/place-reset {
+	pointer-events: auto;
+	padding-inline: 8px;
+	border-radius: inherit;
+}
+
+.s8-arrayer-list-item {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.s8-arrayer-list-item\+is-editing {
+	padding: 0;
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		backdrop-filter: contrast(.15) brightness(1.7);
 	}
 }
 
-.wp-block-s8-demo-masonry img.narrowest {
-	grid-area: span 4 / span 2;
-}
-.wp-block-s8-demo-masonry img.narrow {
-	grid-area: span 3 / span 2;
-}
-.wp-block-s8-demo-masonry img.square {
-	grid-area: span 2 / span 2;
-}
-.wp-block-s8-demo-masonry img.wide {
-	grid-area: span 2 / span 3;
-}
-.wp-block-s8-demo-masonry img.widest {
-	grid-area: span 2 / span 4;
+/* UI: Breakpointer | Breaker */
+.s8-arrayer\/breakpointer\/header {
+	margin-block-end: 8px;
+	align-items: end;
+
+	> [class] {
+		margin-block-end: 0;
+	}
 }
 
-@container gridonkadonk ( width < 840px ) {
-	.wp-block-s8-demo-masonry\/liner {
-		grid-template-columns: repeat(8, calc((100cqi - var(--column-gap, 0px) * 7) / 8));
-		grid-auto-rows: calc((100cqi - var(--column-gap, 0px) * 7) / 8);
+.s8-arrayer\/breakpointer\/set-list {
+	position: relative;
+}
+
+.s8-arrayer\/breakpointer\/set-actions-dropdown {
+	margin-inline: auto 0;
+}
+
+.s8-arrayer\/breakpoint-set-edit {
+	position: relative;
+	background: #fff;
+	padding: 4px;
+	box-shadow: 0 0 4px 0px #0003;
+
+	/* Style the label input after the PaletteEdit components’s label input. */
+	.s8-arrayer\/breakpoint-set-edit\/label .components-input-control__container {
+		background: #f0f0f0;
+		border-radius: 1px;
+	}
+
+	/* Only override input border styles when the input itself is not focused. */
+	.components-input-control__input:not(:focus) {
+		/* No border for the label */
+		.s8-arrayer\/breakpoint-set-edit\/label & ~ .components-input-control__backdrop {
+			border: none;
+		}
+		/* Light border for the other inputs. */
+		.s8-arrayer\/breakpoint-set-edit\/list & ~ .components-input-control__backdrop {
+			border-color: #e5e5e5;
+		}
+	}
+}
+
+.s8-arrayer\/breakpoint-set-edit\/list {
+	margin-inline: -4px;
+
+	.s8-arrayer-list-item {
+		align-items: end;
+		gap: 8px;
+
+		&:last-child {
+			justify-content: center;
+		}
+	}
+
+	.s8-arrayer\/breakpoint-set-edit\/query-width,
+	.s8-arrayer\/breakpoint-set-edit\/upto {
+		margin-block-end: 0;
+	}
+
+	[class].s8-arrayer\/breakpoint-set-edit\/query-comparator {
+		margin-inline: 8px 0;
+	}
+
+	.s8-arrayer\/breakpoint-set-edit\/upto {
+		flex-shrink: 1.4;
+	}
+
+	.s8-arrayer\/breakpoint-set-edit\/delete {
+		margin-block-end: 8px;
 	}
 }

@@ -1,9 +1,12 @@
 <?php return [
 	'dependencies' => [
+		'wp-api-fetch',
 		'wp-blocks',
 		'wp-block-editor',
-		'wp-element',
 		'wp-compose',
+		'wp-core-data',
+		'wp-data',
+		'wp-element',
 		'pexels',
 		'imagesloaded',
 	],
