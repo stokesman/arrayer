@@ -237,7 +237,7 @@ const init = () => registerBlockType( BLOCK_NS + NAME, {
 				: placehold ),
 		);
 	},
-	save: ( { attributes, attributes: { images } } ) => {
+	save: ( { attributes, attributes: { images, method } } ) => {
 		if ( ! images?.length > 0 ) return null;
 
 		const styleMap = new Map();
@@ -264,7 +264,10 @@ const init = () => registerBlockType( BLOCK_NS + NAME, {
 			css = `${ css }${ selector }{${ rules.filter( Boolean ).join(';') }}`;
 		return el(
 			'div',
-			useBlockProps.save( { style: getGapStyle( attributes ) } ),
+			useBlockProps.save( {
+				className: `method-${ method }`,
+				style: getGapStyle( attributes )
+			} ),
 			el( 'div', { className: 'wp-block-s8-demo-masonry/liner' }, innards),
 			css && el( 'style', null, css )
 		);
