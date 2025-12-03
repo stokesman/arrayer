@@ -55,9 +55,13 @@ add_filter(
 		if ( file_exists( $pexels_file ) ) $pexels_key = get_from_dir( 'pexels-key.php');
 		else $pexels_key = 'null';
 
-		$editor_style_id = generate_block_asset_handle( 's8/demo-masonry', 'editorStyle' ) . '-css';
-
 		$blockType = json_decode( get_from_dir( 'block.json' ) );
+
+		$editor_style_id = generate_block_asset_handle(
+			$blockType->name,
+			'editorStyle'
+		) . '-css';
+
 		$partialBlockType = [];
 		foreach ( $blockType as $key => $value )
 			if (

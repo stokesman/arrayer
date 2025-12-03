@@ -2,7 +2,7 @@
    the wp-components CSS-in-JS styles and less specific selectors can be used. */
 
 /* CONTENT */
-.wp-block-s8-demo-masonry img[class] {
+.wp-block-s8-arrayer img[class] {
 	pointer-events: auto; /* until gutenberg stops setting this to none */
 	cursor: default;
 }

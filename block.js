@@ -188,7 +188,7 @@ registerBlockType( blockName, {
 		// Adding --query is just to make it possible to detect the query container matches (hack until 🤞 \`matchContainer\` is a thing).
 		for ( const [ query, count ] of usedBreakpoints ) {
 			css = `${ css }@container gridonkadonk (${ query }) {
-				.wp-block-s8-demo-masonry\\/liner{
+				.wp-block-s8-arrayer\\/liner{
 					--query: '${ query }';
 					--upto: ${ count };
 				}
@@ -196,7 +196,7 @@ registerBlockType( blockName, {
 		}
 		// css +=
 		// 	`@container gridonkadonk ( width < 900px ) {
-		// 		#block-${clientId} .wp-block-s8-demo-masonry\\/liner {
+		// 		#block-${clientId} .wp-block-s8-arrayer\\/liner {
 		// 			display: block;
 		// 		}
 		// 	}`
@@ -224,7 +224,7 @@ registerBlockType( blockName, {
 			} ),
 			placePopover,
 			el( 'div', blockProps, innards
-				? el('div', { className: 'wp-block-s8-demo-masonry/liner' }, innards)
+				? el('div', { className: 'wp-block-s8-arrayer/liner' }, innards)
 				: placehold ),
 		);
 	},
@@ -236,7 +236,7 @@ registerBlockType( blockName, {
 			const { gridRowEnd, gridColumnEnd, ...restStyle } = style;
 			if ( gridRowEnd || gridColumnEnd )
 				styleMap.set(
-					`:scope .wp-block-s8-demo-masonry\\/liner img:nth-of-type(${ index + 1 })`,
+					`:scope .wp-block-s8-arrayer\\/liner img:nth-of-type(${ index + 1 })`,
 					[
 						gridRowEnd && `grid-row-end:${ gridRowEnd }`,
 						gridColumnEnd && `grid-column-end:${ gridColumnEnd }`
@@ -259,7 +259,7 @@ registerBlockType( blockName, {
 				className: `method-${ method }`,
 				style: getGapStyle( attributes )
 			} ),
-			el( 'div', { className: 'wp-block-s8-demo-masonry/liner' }, innards),
+			el( 'div', { className: 'wp-block-s8-arrayer/liner' }, innards),
 			css && el( 'style', null, css )
 		);
 	}
