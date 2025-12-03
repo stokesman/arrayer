@@ -1,14 +1,17 @@
 import { Controls, Inspector, PlacingPopover } from 's8-arrayer-inspector';
 import { initialize as readyStore, store } from 's8-arrayer-store';
 
-const { registerBlockType } = wp.blocks;
-const { Button, Placeholder } = wp.components;
-const { store: coreDataStore } = wp.coreData;
-const { useSelect } = wp.data;
-const { createElement: el, Fragment, useReducer, useRef } = wp.element;
-const { useBlockProps, getSpacingPresetCssVar, useStyleOverride } = wp.blockEditor;
+const { registerBlockType } = window.wp.blocks;
+const { Button, Placeholder } = window.wp.components;
+const { store: coreDataStore } = window.wp.coreData;
+const { useSelect } = window.wp.data;
+const { createElement: el, Fragment, useReducer, useRef } = window.wp.element;
+const { useBlockProps, getSpacingPresetCssVar, useStyleOverride } = window.wp.blockEditor;
+
+/** @import {BlockScriptModuleData} from "$types" */
 
 const dataScript = document.getElementById( 'wp-script-module-data-s8-arrayer-block' );
+/** @type {BlockScriptModuleData} */
 let data = {};
 if ( dataScript ) {
     try {
@@ -25,18 +28,21 @@ const {
 
 // Moves the editor style to the body so less specificity hacks are required
 // for the styles to have precedence over wp-components CSS-in-JS styles.
-document.body.appendChild( document.getElementById( editorStyleId ) );
+document.body.appendChild( /** @type {HTMLLinkElement} */(
+	document.getElementById( editorStyleId ) )
+);
 
 readyStore( restPaths );
 
-const mapAspects = {
+const mapAspects = /** @type {const} */ ( {
 	'0.60': 'narrowest',
 	'0.70': 'narrow',
-	'1.00' : 'square',
+	'1.00': 'square',
 	'1.42': 'wide',
-	'1.55' : 'widest',
-};
+	'1.55': 'widest',
+} );
 const [ narrowest, narrow, square, wide, widest ] = Object.keys( mapAspects ).map( parseFloat );
+/** @param {number} ratio */
 const getAspectClass = ratio => {
 	const doit = () => {
 		if ( Math.min( narrowest, ratio ) === ratio ) return narrowest;
@@ -174,7 +180,7 @@ registerBlockType( blockName, {
 			} );
 
 		let css = '';
-		for ( [ selector, rules ] of styleMap )
+		for ( const [ selector, rules ] of styleMap )
 			css = `${ css }${ selector }{${ rules.filter( Boolean ).join(';') }}`;
 
 		const usedBreakpoints = useBreakpoints( attributes.breakpointSet );
@@ -245,7 +251,7 @@ registerBlockType( blockName, {
 			} )
 		} );
 		let css = '';
-		for ( [ selector, rules ] of styleMap )
+		for ( const [ selector, rules ] of styleMap )
 			css = `${ css }${ selector }{${ rules.filter( Boolean ).join(';') }}`;
 		return el(
 			'div',
@@ -319,6 +325,7 @@ const computeAutoPlacement = ( gridElement, gridItem, crossAxis ) => {
 	return 1 + Math.round( ( from + length ) / ( gridSize + gap ) );
 }
 
+/** @param {unknown[]} names */
 const cN = ( ...names ) => names.filter( Boolean ).join( ' ' );
 
 const tiniestGif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';

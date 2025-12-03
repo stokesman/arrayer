@@ -2,8 +2,7 @@ const {
 	BlockControls,
 	InspectorControls,
 	__experimentalSpacingSizesControl: SpacingSizesControl,
-} = wp.blockEditor;
-const { store: blocksStore } = wp.blocks;
+} = window.wp.blockEditor;
 const {
 	BaseControl,
 	Button,
@@ -27,11 +26,11 @@ const {
 	ToolbarDropdownMenu,
 	__experimentalToolsPanelItem: ToolsPanelItem,
 	__experimentalUnitControl: UnitControl,
-} = wp.components;
-const { useMergeRefs, useRefEffect } = wp.compose;
-const { store: coreDataStore } = wp.coreData;
-const { dispatch, useDispatch, useSelect } = wp.data;
-const { createElement: el, Fragment, useImperativeHandle, useRef, useState } = wp.element;
+} = window.wp.components;
+const { useMergeRefs, useRefEffect } = window.wp.compose;
+const { store: coreDataStore } = window.wp.coreData;
+const { dispatch, useDispatch, useSelect } = window.wp.data;
+const { createElement: el, Fragment, useImperativeHandle, useRef, useState } = window.wp.element;
 
 import { store } from 's8-arrayer-store';
 
@@ -170,6 +169,7 @@ export const Controls = ( {
 								},
 							],
 							value: 'wide',
+							onHover: () => {}, // Shushes TS.
 							onSelect: v => console.log('select', v),
 						} ),
 						el( MenuItem, { onClick: () => {} }, 'Configure breakpoints' )
@@ -371,7 +371,9 @@ const BreakpointSetsManager = ( {
 
 	const [ editingBreakpointSetId, defaultId ] = useSelect( $ => {
 		const { getEditingBreakpointSetId, getDefaultBreakpointSetId } = $( store );
-		return [ getEditingBreakpointSetId(), getDefaultBreakpointSetId() ]
+		return /** @type { const } */ (
+			[ getEditingBreakpointSetId(), getDefaultBreakpointSetId() ]
+		);
 	}, [] );
 	const isEditing = !! editingBreakpointSetId;
 	const {

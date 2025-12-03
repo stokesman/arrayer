@@ -1,14 +1,17 @@
-const { apiFetch } = wp;
-const { createReduxStore, register, dispatch } = wp.data;
-const { store: coreDataStore } = wp.coreData;
+const { apiFetch } = window.wp;
+const { createReduxStore, register, dispatch } = window.wp.data;
+const { store: coreDataStore } = window.wp.coreData;
 
 const baseState = {
+	/** @type {number|null} */
 	editingBreakpointSetId: null,
 	defaultBreakpointSetId: -1,
 }
 
+/** @type {Record<string, string>} */
 let restPaths;
 
+/** @param {Record<string, string>} $restPaths */
 export const initialize = async ( $restPaths ) => {
 	restPaths = $restPaths;
 
@@ -38,11 +41,17 @@ export const initialize = async ( $restPaths ) => {
 }
 
 export const store = createReduxStore( 's8-arrayer', {
+	/**
+	 * @param {typeof baseState} state
+	 * @param {{type: import("$types").StoreActionType, id: number | null}} action
+	 */
 	reducer: ( state = baseState, action ) => {
 		const { type, ...payload } = action;
 		switch ( type ) {
 			case 'DEFAULT_BREAKPOINT_SET': {
-				return { ...state, defaultBreakpointSetId: payload.id };
+				return payload.id
+					? { ...state, defaultBreakpointSetId: payload.id }
+					: state;
 			}
 			case 'EDITING_BREAKPOINT_SET':
 				return {
@@ -53,6 +62,7 @@ export const store = createReduxStore( 's8-arrayer', {
 		return state;
 	},
 	actions: {
+		/** @type {import("$types").ActionCreator<[id: number], {id?: number}>} */
 		setDefaultBreakpointSet: async ( id ) => {
 			let saved;
 			try {
@@ -67,21 +77,25 @@ export const store = createReduxStore( 's8-arrayer', {
 				// 	type: 'snackbar',
 				// 	explicitDismiss: true,
 				// } );
-				return;
+				return { type: 'DEFAULT_BREAKPOINT_SET' };
 			}
 			return {
 				type: 'DEFAULT_BREAKPOINT_SET',
 				id,
 			}
 		},
+		/** @type {import("$types").ActionCreator<[id: number], {id: number}>} */
 		startEditingBreakpointSet: ( id ) => ( {
 			type: 'EDITING_BREAKPOINT_SET',
 			id
 		} ),
+		/** @type {import("$types").ActionCreator} */
 		endEditingBreakpointSet: () => ( { type: 'EDITING_BREAKPOINT_SET' } ),
 	},
 	selectors: {
+		/** @param {typeof baseState} state */
 		getEditingBreakpointSetId: ( state ) => state.editingBreakpointSetId,
+		/** @param {typeof baseState} state */
 		getDefaultBreakpointSetId: ( state ) => state.defaultBreakpointSetId,
 	}
 } );

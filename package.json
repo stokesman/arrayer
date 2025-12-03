@@ -8,5 +8,13 @@
     "postpack": "tarball=$(npm list --depth 0 | sed 's/@/-/g; s/ .*/.tgz/g; 1q;'); tar -tf $tarball | sed 's/^package\\///' | zip -@r demo-wp-masonry-block; rm $tarball"
   },
   "author": "Mitchell Austin",
-  "license": "ISC"
+  "license": "ISC",
+  "devDependencies": {
+    "@wordpress/api-fetch": "^7.36.0",
+    "@wordpress/components": "^30.9.0",
+    "@wordpress/compose": "^7.36.0",
+    "@wordpress/core-data": "^7.36.0",
+    "@wordpress/data": "^10.36.0",
+    "@wordpress/element": "^6.36.0"
+  }
 }

@@ -1,0 +1,19 @@
+{
+	"compilerOptions": {
+		"paths": {
+			"$types": ["./index.d.ts"],
+			"s8-arrayer-store": ["./store.js"],
+			"s8-arrayer-inspector": ["./inspector.js"]
+		},
+		"module": "nodenext", // This also makes `target` "esnext"
+		"moduleResolution": "nodenext",
+		"jsx": "preserve",
+		"allowJs": true,
+		"checkJs": true,
+		"esModuleInterop": true,
+		"forceConsistentCasingInFileNames": true,
+		"resolveJsonModule": true,
+		"sourceMap": true,
+		"strict": true
+	}
+}
