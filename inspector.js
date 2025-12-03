@@ -33,7 +33,7 @@ const { store: coreDataStore } = wp.coreData;
 const { dispatch, useDispatch, useSelect } = wp.data;
 const { createElement: el, Fragment, useImperativeHandle, useRef, useState } = wp.element;
 
-const { name: blockTypeName, store } = window['s8/']['demo-masonry'];
+import { store } from 's8-arrayer-store';
 
 const gapLabel = 'Gap';
 const gapSides = [ 'vertical', 'horizontal' ];
@@ -214,19 +214,17 @@ export const Controls = ( {
 
 export const Inspector = ( {
 	attributes,
+	attributesDefinition,
 	blockRef,
 	clientId,
 	setAttributes,
 } ) => {
-	const blockTypeAttributes = useSelect(
-		$ => $( blocksStore ).getBlockType( blockTypeName ).attributes , []
-	);
 	const { usePadding } = attributes.gap;
 	const { top: paddingTop, left: paddingLeft } = attributes.style?.spacing?.padding ?? {};
 	const [ vertical, horizontal ] = usePadding
 		? [ paddingTop, paddingLeft ]
 		: attributes.gap.values;
-	const resetGap = () => setAttributes( { gap: blockTypeAttributes.gap.default });
+	const resetGap = () => setAttributes( { gap: attributesDefinition.gap.default });
 	return el(
 		Fragment,
 		null,
@@ -352,7 +350,6 @@ const BreakpointSetsManager = ( {
 			const withEdits = [];
 			for ( const record of saved ) {
 				const hasEdits = hasEditsForEntityRecord( ...entityArgs, record.id );
-				console.log('loop entities', {id: record.id, hasEdits })
 				withEdits.push(
 					hasEdits
 						? getEditedEntityRecord( ...entityArgs, record.id )

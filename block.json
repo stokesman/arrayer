@@ -39,6 +39,5 @@
 		}
 	},
 	"style": "file:view.css",
-	"editorStyle": "file:editor.css",
-	"editorScript": "file:block.js"
+	"editorStyle": "file:editor.css"
 }

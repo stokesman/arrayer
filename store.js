@@ -19,30 +19,32 @@ const baseState = {
 	defaultBreakpointSetId: -1,
 }
 
-const { restPaths } = window[ 's8/' ];
+export const initialize = async ( restPaths ) => {
+	Object.assign(
+		baseState,
+		{
+			// breakpointSets: await apiFetch( { path: restPaths.breakpointSets } )
+			defaultBreakpointSetId:
+				// This is curious, if fetched in the console, it’s not an array response
+				// but maybe it has something to do with the preloaded caching…
+				( await apiFetch( { path: restPaths.defaultBreakpointSetId } ) )[ 0 ],
+		}
+	);
 
-Object.assign(
-	baseState,
-	{
-		// breakpointSets: await apiFetch( { path: restPaths.breakpointSets } )
-		defaultBreakpointSetId:
-			// This is curious, if fetched in the console, it’s not an array response
-			// but maybe it has something to do with the preloaded caching…
-			( await apiFetch( { path: restPaths.defaultBreakpointSetId } ) )[ 0 ],
-	}
-);
+	dispatch( coreDataStore ).addEntities( [
+		{
+			name: 'breakpointSet',
+			plural: 'breakpointSets',
+			kind: 'arrayer-breakpoint-set',
+			baseURL: `${ restPaths.breakpointSets }`,
+			// baseURLParams: { context: 'edit' },
+			label: 'Arrayer Breakpoint Set',
+			getTitle: ( record ) => record?.label || 'Breakpoint set label',
+		}
+	] );
 
-dispatch( coreDataStore ).addEntities( [
-	{
-		name: 'breakpointSet',
-		plural: 'breakpointSets',
-		kind: 'arrayer-breakpoint-set',
-		baseURL: `${ restPaths.breakpointSets }`,
-		// baseURLParams: { context: 'edit' },
-		label: 'Arrayer Breakpoint Set',
-		getTitle: ( record ) => record?.label || 'Breakpoint set label',
-	}
-] );
+	register( store );
+}
 
 export const store = createReduxStore( 's8-arrayer', {
 	reducer: ( state = baseState, action ) => {
@@ -156,5 +158,3 @@ export const store = createReduxStore( 's8-arrayer', {
 		getDefaultBreakpointSetId: ( state ) => state.defaultBreakpointSetId,
 	}
 } );
-
-register( store );

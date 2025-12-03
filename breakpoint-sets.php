@@ -1,10 +1,11 @@
 <?php
-
 namespace S8\WP\ArrayerBlock\BreakpointSets;
 
-use WP_REST_Request, WP_Error;
+defined( 'ABSPATH' ) || exit;
 
-const SLUG = 's8-arrayer';
+use WP_REST_Request, WP_Error;
+use const S8\WP\ArrayerBlock\SLUG;
+
 const OPTIONS_KEY = SLUG . '-breakpoint-sets';
 const REST_BASE = SLUG . '/v1';
 const REST_PATHS = [

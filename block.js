@@ -1,4 +1,6 @@
-( ( wp ) => {
+import { Controls, Inspector, PlacingPopover } from 's8-arrayer-inspector';
+import { initialize as readyStore, store } from 's8-arrayer-store';
+
 const { registerBlockType } = wp.blocks;
 const { Button, Placeholder } = wp.components;
 const { store: coreDataStore } = wp.coreData;
@@ -6,21 +8,26 @@ const { useSelect } = wp.data;
 const { createElement: el, Fragment, useReducer, useRef } = wp.element;
 const { useBlockProps, getSpacingPresetCssVar, useStyleOverride } = wp.blockEditor;
 
-const BLOCK_NS = 's8/';
-const NAME = 'demo-masonry';
-// “import” from the block json which has been assigned to the “namespace”.
+const dataScript = document.getElementById( 'wp-script-module-data-s8-arrayer-block' );
+let data = {};
+if ( dataScript ) {
+    try {
+        data = JSON.parse( dataScript.textContent );
+    } catch {}
+}
+
 const {
-	title,
-	icon,
-	description,
-	attributes: declaredAttributes,
-	supports,
-} = window[BLOCK_NS][NAME];
+	editorStyleId,
+	partialBlockType: { name: blockName, ...partialBlockType },
+	pexelsKey: PEXELS_KEY,
+	restPaths,
+} = data;
 
-// `my` is just an import helper that prepends the plugin url on the passed string.
-const { my } = window[BLOCK_NS];
+// Moves the editor style to the body so less specificity hacks are required
+// for the styles to have precedence over wp-components CSS-in-JS styles.
+document.body.appendChild( document.getElementById( editorStyleId ) );
 
-const PEXELS_KEY = window[BLOCK_NS]['pexelsKey'];
+readyStore( restPaths );
 
 const mapAspects = {
 	'0.60': 'narrowest',
@@ -44,27 +51,8 @@ const getAspectClass = ratio => {
 	return mapAspects[ key ];
 };
 
-let Inspector, Controls, PlacingPopover;
-let store;
-import( my( 'store.js' ) ).then( ( module ) => {
-	( { store } = module );
-	window['s8/']['demo-masonry'].store = store;
-
-	import( my( 'inspector.js' ) ).then( (module) => {
-		({ Inspector, Controls, PlacingPopover } = module)
-	} );
-
-	init();
-} );
-
-// Thanks to this depending on the store which is imported dynamically it has to
-// wait for the store to load. TODO: add build system and obviate this…
-const init = () => registerBlockType( BLOCK_NS + NAME, {
-	title,
-	icon,
-	description,
-	attributes: declaredAttributes,
-	supports,
+registerBlockType( blockName, {
+	...partialBlockType,
 
 	edit: ( { attributes, clientId, setAttributes } ) => {
 		const { images, method } = attributes;
@@ -196,7 +184,7 @@ const init = () => registerBlockType( BLOCK_NS + NAME, {
 		const usedBreakpoints = useBreakpoints( attributes.breakpointSet );
 		// Write container width queries.
 		// Adding --query is just to make it possible to detect the query container matches (hack until 🤞 \`matchContainer\` is a thing).
-		for ( [ query, count ] of usedBreakpoints ) {
+		for ( const [ query, count ] of usedBreakpoints ) {
 			css = `${ css }@container gridonkadonk (${ query }) {
 				.wp-block-s8-demo-masonry\\/liner{
 					--query: '${ query }';
@@ -227,6 +215,7 @@ const init = () => registerBlockType( BLOCK_NS + NAME, {
 			} ),
 			el( Inspector, {
 				attributes,
+				attributesDefinition: partialBlockType.attributes,
 				blockRef,
 				clientId,
 				setAttributes,
@@ -298,8 +287,8 @@ const Placehold = ( { setAttributes } ) => {
 	return el(
 		Placeholder,
 		{
-			icon,
-			label: 'Gridonkadonk/Masonrico/Onry',
+			icon: partialBlockType.icon,
+			label: 'Arrayer',
 			instructions: 'Get ya some fotos…',
 		},
 		el( Button, {
@@ -342,7 +331,7 @@ const tiniestGif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALA
 const getImages = async () => {
 	if ( !PEXELS_KEY ) return Array.from(
 		{ length: 28 },
-		(v, i) => {
+		() => {
 			const width = [250, 300, 450, 600, 650][ Math.floor( Math.random() * 5 ) ];
 			const height = [250, 300, 450, 600, 650][ Math.floor( Math.random() * 5 ) ];
 			return {
@@ -366,7 +355,7 @@ const getImages = async () => {
 	const client = window.pexels.createClient( PEXELS_KEY );
 	const query = ['winding', 'rolling', 'bokeh'][ Math.floor( Math.random() * 3 ) ];
 	const page = Math.ceil(Math.random() * 9);
-	console.log('pexeling', {query, page})
+	// console.log('pexeling', {query, page})
 	const { photos } = await client.photos.search({ query, page, per_page: 24 });
 	return photos.map(
 		( { avg_color, src: { large }, width, height } ) => ( {
@@ -386,5 +375,3 @@ const getGapStyle = ( { gap, style = {} } ) => {
 	);
 	return { '--row-gap': row, '--column-gap': column }
 }
-
-} )( window.wp );
