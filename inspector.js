@@ -295,7 +295,7 @@ const editBreakpointSet = ( id, edits ) => {
 const addBreakpointSet = async () => {
 	const addedSet = await dispatch( coreDataStore )
 		.saveEntityRecord( ...entityArgs, {} );
-	dispatch( store ).startEditingBreakpointSet( addedSet );
+	dispatch( store ).startEditingBreakpointSet( addedSet.id );
 }
 
 const deleteBreakpointSet = ( id ) => {
@@ -369,13 +369,12 @@ const BreakpointSetsManager = ( {
 		help = `This block is using “${ label }”.`;
 	}
 
-	const [ /*allBreakpointSets,*/ editingBreakpointSetId, defaultId ] = useSelect( $ => {
+	const [ editingBreakpointSetId, defaultId ] = useSelect( $ => {
 		const { getEditingBreakpointSetId, getDefaultBreakpointSetId } = $( store );
 		return [ getEditingBreakpointSetId(), getDefaultBreakpointSetId() ]
 	}, [] );
 	const isEditing = !! editingBreakpointSetId;
 	const {
-		// addBreakpointSet,
 		setDefaultBreakpointSet,
 		startEditingBreakpointSet,
 	} = useDispatch( store );
@@ -422,7 +421,7 @@ const BreakpointSetsManager = ( {
 					children: ( { onClose } ) => el( Fragment, null,
 						el( MenuItem, {
 							icon: 'edit',
-							onClick: () => startEditingBreakpointSet( set )
+							onClick: () => startEditingBreakpointSet( set.id )
 						}, 'Edit' ),
 						// Maybe…
 						// el( MenuItem, { icon: 'clipboard' }, 'Duplicate' ),
@@ -509,12 +508,7 @@ const toggleWheel = ( { type, currentTarget } ) => {
 };
 
 const BreakpointSetEdit = ( { subject, effectIsMatch } ) => {
-	const {
-		endEditingBreakpointSet,
-		// labelBreakpointSet,
-		// replaceBreakpointSet,
-		// setBreakpoint,
-	} = useDispatch( store );
+	const { endEditingBreakpointSet } = useDispatch( store );
 	const revertBreakpointSetRef = useRef( subject );
 	const { id, label, breaks } = subject;
 	const sharedUnitAndNumberInputProps = {

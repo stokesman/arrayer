@@ -177,10 +177,6 @@ registerBlockType( blockName, {
 		for ( [ selector, rules ] of styleMap )
 			css = `${ css }${ selector }{${ rules.filter( Boolean ).join(';') }}`;
 
-		// const { breaks: usedBreakpoints } = useSelect(
-		// 	$ => $( store ).getBreakpointSet( attributes.breakpointSet ),
-		// 	[]
-		// );
 		const usedBreakpoints = useBreakpoints( attributes.breakpointSet );
 		// Write container width queries.
 		// Adding --query is just to make it possible to detect the query container matches (hack until 🤞 \`matchContainer\` is a thing).
