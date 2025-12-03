@@ -1,9 +1,9 @@
-.wp-block-s8-arrayer {
+.s8-arrayer {
 	box-sizing: border-box;
 	container: gridonkadonk / inline-size;
 }
 
-.wp-block-s8-arrayer img {
+.s8-arrayer img {
 	margin-bottom: var(--row-gap, 0);
 	width: 100%;
 	height: 100%;
@@ -12,47 +12,47 @@
 }
 
 .method-biaxial {
-	&.wp-block-s8-arrayer img.narrowest {
+	&.s8-arrayer img.narrowest {
 		grid-area: span 4 / span 2;
 	}
-	&.wp-block-s8-arrayer img.narrow {
+	&.s8-arrayer img.narrow {
 		grid-area: span 3 / span 2;
 	}
-	&.wp-block-s8-arrayer img.square {
+	&.s8-arrayer img.square {
 		grid-area: span 2 / span 2;
 	}
-	&.wp-block-s8-arrayer img.wide {
+	&.s8-arrayer img.wide {
 		grid-area: span 2 / span 3;
 	}
-	&.wp-block-s8-arrayer img.widest {
+	&.s8-arrayer img.widest {
 		grid-area: span 2 / span 4;
 	}
 }
 
 .method-columnar {
-	&.wp-block-s8-arrayer img.narrowest {
+	&.s8-arrayer img.narrowest {
 		grid-area: span 8 / span 4;
 	}
-	&.wp-block-s8-arrayer img.narrow {
+	&.s8-arrayer img.narrow {
 		grid-area: span 6 / span 4;
 	}
-	&.wp-block-s8-arrayer img.square {
+	&.s8-arrayer img.square {
 		grid-area: span 4 / span 4;
 	}
-	&.wp-block-s8-arrayer img.wide {
+	&.s8-arrayer img.wide {
 		grid-area: span 3 / span 4;
 	}
-	&.wp-block-s8-arrayer img.widest {
+	&.s8-arrayer img.widest {
 		grid-area: span 2 / span 4;
 	}
 }
 
-.wp-block-s8-arrayer\/liner {
+.s8-arrayer\/liner {
 	display: block;
 }
 
 @container gridonkadonk ( width >= 300px ) {
-	.wp-block-s8-arrayer\/liner {
+	.s8-arrayer\/liner {
 		--upto: 2;
 		/* --count is the actual number of grid columns and is derived from --upto which
 		   is the maximum number of grid items that can fit on a row – which is dependent
@@ -83,19 +83,19 @@
 }
 
 @container gridonkadonk ( width >= 600px ) {
-	.wp-block-s8-arrayer\/liner {
+	.s8-arrayer\/liner {
 		--upto: 3;
 	}
 }
 
 @container gridonkadonk ( width >= 900px ) {
-	.wp-block-s8-arrayer\/liner {
+	.s8-arrayer\/liner {
 		--upto: 4;
 	}
 }
 
 @container gridonkadonk ( width >= 1200px ) {
-	.wp-block-s8-arrayer\/liner {
+	.s8-arrayer\/liner {
 		--upto: 6;
 	}
 }

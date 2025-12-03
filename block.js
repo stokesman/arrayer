@@ -2,11 +2,12 @@ import { Controls, Inspector, PlacingPopover } from 's8-arrayer-inspector';
 import { initialize as readyStore, store } from 's8-arrayer-store';
 
 const { registerBlockType } = window.wp.blocks;
+const { useBlockProps, getSpacingPresetCssVar, useStyleOverride } = window.wp.blockEditor;
 const { Button, Placeholder } = window.wp.components;
 const { store: coreDataStore } = window.wp.coreData;
 const { useSelect } = window.wp.data;
 const { createElement: el, Fragment, useReducer, useRef } = window.wp.element;
-const { useBlockProps, getSpacingPresetCssVar, useStyleOverride } = window.wp.blockEditor;
+const { addFilter } = window.wp.hooks;
 
 /** @import {BlockScriptModuleData} from "$types" */
 
@@ -188,7 +189,7 @@ registerBlockType( blockName, {
 		// Adding --query is just to make it possible to detect the query container matches (hack until 🤞 \`matchContainer\` is a thing).
 		for ( const [ query, count ] of usedBreakpoints ) {
 			css = `${ css }@container gridonkadonk (${ query }) {
-				.wp-block-s8-arrayer\\/liner{
+				.${ baseClassname( '/liner' ) } {
 					--query: '${ query }';
 					--upto: ${ count };
 				}
@@ -196,7 +197,7 @@ registerBlockType( blockName, {
 		}
 		// css +=
 		// 	`@container gridonkadonk ( width < 900px ) {
-		// 		#block-${clientId} .wp-block-s8-arrayer\\/liner {
+		// 		#block-${clientId} .${ baseClassname( '/liner' ) } {
 		// 			display: block;
 		// 		}
 		// 	}`
@@ -224,7 +225,7 @@ registerBlockType( blockName, {
 			} ),
 			placePopover,
 			el( 'div', blockProps, innards
-				? el('div', { className: 'wp-block-s8-arrayer/liner' }, innards)
+				? el('div', { className: baseClassname( '/liner' ) }, innards)
 				: placehold ),
 		);
 	},
@@ -236,7 +237,7 @@ registerBlockType( blockName, {
 			const { gridRowEnd, gridColumnEnd, ...restStyle } = style;
 			if ( gridRowEnd || gridColumnEnd )
 				styleMap.set(
-					`:scope .wp-block-s8-arrayer\\/liner img:nth-of-type(${ index + 1 })`,
+					`:scope .${ baseClassname( '/liner' )} img:nth-of-type(${ index + 1 })`,
 					[
 						gridRowEnd && `grid-row-end:${ gridRowEnd }`,
 						gridColumnEnd && `grid-column-end:${ gridColumnEnd }`
@@ -259,7 +260,7 @@ registerBlockType( blockName, {
 				className: `method-${ method }`,
 				style: getGapStyle( attributes )
 			} ),
-			el( 'div', { className: 'wp-block-s8-arrayer/liner' }, innards),
+			el( 'div', { className: baseClassname( '/liner' ) }, innards),
 			css && el( 'style', null, css )
 		);
 	}
@@ -327,6 +328,15 @@ const computeAutoPlacement = ( gridElement, gridItem, crossAxis ) => {
 
 /** @param {unknown[]} names */
 const cN = ( ...names ) => names.filter( Boolean ).join( ' ' );
+
+const baseClassname = ( suffix = '' ) => `s8-arrayer${ suffix }`;
+
+addFilter(
+	'blocks.getBlockDefaultClassName',
+	's8-arrayer/set-block-custom-class-name',
+	( className, $blockName ) => 
+		blockName === $blockName ? baseClassname() : className,
+);
 
 const tiniestGif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 

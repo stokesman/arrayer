@@ -2,8 +2,9 @@ export declare global {
 	interface Window {
 		wp: {
 			// A few of these are expected to resolve thanks to TS library caches.
-			// Not all @wordpress packages are saved as dependencies, just the ones
-			// that export their own types.
+			// Not all @wordpress packages are saved as dependencies, just some of
+			// the ones that export their own types where otherwise the cache would
+			// pull from the `@types` definitions.
 			apiFetch: typeof import('@wordpress/api-fetch').default
 			blocks: typeof import('@wordpress/blocks')
 			blockEditor: typeof import('@wordpress/block-editor')
@@ -16,7 +17,7 @@ export declare global {
 			coreData: typeof import('@wordpress/core-data')
 			data: typeof import('@wordpress/data')
 			element: typeof import('@wordpress/element')
-			// element: typeof import('react') & typeof import('react-dom')
+			hooks: typeof import('@wordpress/hooks')
 		};
 	}
 }

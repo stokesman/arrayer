@@ -27,12 +27,12 @@
 	},
 	"textdomain": "s8",
 	"supports": {
-		"html": true,
 		"align": true,
 		"color": {
 			"background": true,
 			"text": true
 		},
+		"html": true,
 		"spacing": {
 			"margin": true,
 			"padding": true
