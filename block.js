@@ -188,7 +188,7 @@ registerBlockType( blockName, {
 		// Write container width queries.
 		// Adding --query is just to make it possible to detect the query container matches (hack until 🤞 \`matchContainer\` is a thing).
 		for ( const [ query, count ] of usedBreakpoints ) {
-			css = `${ css }@container gridonkadonk (${ query }) {
+			css = `${ css }@container ${ baseClassname( '-i-size' ) } (${ query }) {
 				.${ baseClassname( '/liner' ) } {
 					--query: '${ query }';
 					--upto: ${ count };
@@ -196,7 +196,7 @@ registerBlockType( blockName, {
 			}`;
 		}
 		// css +=
-		// 	`@container gridonkadonk ( width < 900px ) {
+		// 	`@container ${ baseClassname( '-i-size' ) } ( width < 900px ) {
 		// 		#block-${clientId} .${ baseClassname( '/liner' ) } {
 		// 			display: block;
 		// 		}

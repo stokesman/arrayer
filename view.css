@@ -1,6 +1,6 @@
 .s8-arrayer {
 	box-sizing: border-box;
-	container: gridonkadonk / inline-size;
+	container: s8-arrayer-i-size / inline-size;
 }
 
 .s8-arrayer img {
@@ -51,7 +51,7 @@
 	display: block;
 }
 
-@container gridonkadonk ( width >= 300px ) {
+@container s8-arrayer-i-size ( width >= 300px ) {
 	.s8-arrayer\/liner {
 		--upto: 2;
 		/* --count is the actual number of grid columns and is derived from --upto which
@@ -82,19 +82,19 @@
 	}
 }
 
-@container gridonkadonk ( width >= 600px ) {
+@container s8-arrayer-i-size ( width >= 600px ) {
 	.s8-arrayer\/liner {
 		--upto: 3;
 	}
 }
 
-@container gridonkadonk ( width >= 900px ) {
+@container s8-arrayer-i-size ( width >= 900px ) {
 	.s8-arrayer\/liner {
 		--upto: 4;
 	}
 }
 
-@container gridonkadonk ( width >= 1200px ) {
+@container s8-arrayer-i-size ( width >= 1200px ) {
 	.s8-arrayer\/liner {
 		--upto: 6;
 	}
