@@ -33,7 +33,7 @@ document.body.appendChild( /** @type {HTMLLinkElement} */(
 	document.getElementById( editorStyleId ) )
 );
 
-readyStore( restPaths );
+readyStore( restPaths, partialBlockType.title );
 
 const mapAspects = /** @type {const} */ ( {
 	'0.60': 'narrowest',
@@ -291,7 +291,7 @@ const Placehold = ( { setAttributes } ) => {
 		Placeholder,
 		{
 			icon: partialBlockType.icon,
-			label: 'Arrayer',
+			label: partialBlockType.title,
 			instructions: 'Get ya some fotos…',
 		},
 		el( Button, {

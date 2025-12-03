@@ -11,8 +11,11 @@ const baseState = {
 /** @type {Record<string, string>} */
 let restPaths;
 
-/** @param {Record<string, string>} $restPaths */
-export const initialize = async ( $restPaths ) => {
+/**
+ * @param {Record<string, string>} $restPaths
+ * @param {string} blockTitle
+ */
+export const initialize = async ( $restPaths, blockTitle ) => {
 	restPaths = $restPaths;
 
 	Object.assign(
@@ -32,7 +35,7 @@ export const initialize = async ( $restPaths ) => {
 			kind: 'arrayer-breakpoint-set',
 			baseURL: `${ restPaths.breakpointSets }`,
 			// baseURLParams: { context: 'edit' },
-			label: 'Arrayer Breakpoint Set',
+			label: `${ blockTitle } Breakpoint Set`,
 			getTitle: ( record ) => record?.label || 'Breakpoint set label',
 		}
 	] );
