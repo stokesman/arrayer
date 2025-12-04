@@ -22,19 +22,48 @@ export declare global {
 	}
 }
 
+// If block.json could be imported as a const, this definition file would not be needed.
+import type BlockDefinition from './block.json.d.ts';
+
 export type BlockScriptModuleData = {
 	editorStyleId: string
-	partialBlockType: {
-		name: string
-		title: string
-		icon: string
-		description: string
-		attributes: Record<string, Record<string, unknown>>
-		supports: Record<string, boolean | Record<string, unknown>>
-	}
+	partialBlockType: Pick< BlockDefinition,
+		'name' |
+		'title' |
+		'icon' |
+		'description' |
+		'attributes' |
+		'supports'
+	>
 	pexelsKey: string
 	restPaths: Record<string, string>
 }
+
+type BlockAttributeTypeMap = {
+    string: string;
+    integer: number;
+    number: number;
+    boolean: boolean;
+    array: unknown[];
+    object: { [key: string]: unknown };
+ };
+
+type InferBlockAttributeType<T> = T extends { type: infer U; enum: infer V }
+    ? V extends readonly unknown[]
+        ? V[number]
+        : BlockAttributeTypeMap[U & keyof BlockAttributeTypeMap]
+    : T extends { type: infer U }
+    ? BlockAttributeTypeMap[U & keyof BlockAttributeTypeMap]
+    : never;
+
+type InferBlockAttributesTypes<T> = {
+    [K in keyof T]: InferBlockAttributeType<T[K]>;
+};
+
+export type BlockAttributes = InferBlockAttributesTypes< BlockDefinition[ 'attributes' ] >;
+
+
+// Store
 
 export type StoreActionType = 'DEFAULT_BREAKPOINT_SET' | 'EDITING_BREAKPOINT_SET';
 

@@ -9,7 +9,7 @@ const { useSelect } = window.wp.data;
 const { createElement: el, Fragment, useReducer, useRef } = window.wp.element;
 const { addFilter } = window.wp.hooks;
 
-/** @import {BlockScriptModuleData} from "$types" */
+/** @import {BlockAttributes, BlockScriptModuleData} from "$types" */
 
 const dataScript = document.getElementById( 'wp-script-module-data-s8-arrayer-block' );
 /** @type {BlockScriptModuleData} */
@@ -58,7 +58,8 @@ const getAspectClass = ratio => {
 	return mapAspects[ key ];
 };
 
-registerBlockType( blockName, {
+/** @type {typeof registerBlockType<BlockAttributes>} */(registerBlockType)(
+	blockName, {
 	...partialBlockType,
 
 	edit: ( { attributes, clientId, setAttributes } ) => {
@@ -379,6 +380,7 @@ const getImages = async () => {
 	)
 };
 
+/** @param {BlockAttributes} attributes */
 const getGapStyle = ( { gap, style = {} } ) => {
 	const gapValues = gap.usePadding
 		? [ style.spacing?.padding.top, style.spacing?.padding.left ]
