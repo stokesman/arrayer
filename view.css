@@ -71,12 +71,30 @@
 			--count: calc( 4 * var( --upto ) );
 		}
 
-		--size: calc((100cqi - var(--column-gap, 0px) * (var(--count) - 1)) / var(--count));
 		display: grid;
+		/* A maximum column gap prevents the layout growing wider than the container. It
+		   ideally might be accompanied in the editor with some UI state to indicate when
+		   the maximum is in effect so a user would have a chance to understand why the
+		   gap control has no further effect. The columnar method has a lesser limit
+		   because it has more columns and thus gaps.
+		   An alternative where the gap isn’t even applied via the `gap` property but
+		   instead by adding margins to the images is possible and the layout width is
+		   never an issue. As experimented, it required hiding overflow on the container
+		   and using negative margins on the liner to “tuck” away the margin on the items
+		   bordering the layout.
+		   It’s also worth considering making the gap a single setting. As of now, differing
+		   row and column gaps affect the aspect ratios of the items and that seems hard
+		   to avoid. It’s also a bit of a UX nuisance when one wants the same gap for both.
+		*/
+		--max-column-gap: calc(100cqi / ( var(--count) - 1 ) );
+		--used-column-gap: min(var(--max-column-gap), var(--column-gap, 0px));
+		gap: var(--row-gap) var(--used-column-gap);
+
+		--gaps-sum: calc(var(--used-column-gap) * (var(--count) - 1));
+		--size: max(0px, (100cqi - var(--gaps-sum)) / var(--count));
 		grid-template-columns: repeat(var(--count), var(--size));
 		grid-auto-rows: var(--size);
 		grid-auto-flow: dense;
-		gap: var(--row-gap) var(--column-gap);
 
 	}
 }
