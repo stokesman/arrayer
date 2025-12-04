@@ -4,7 +4,6 @@
 }
 
 .s8-arrayer img {
-	margin-bottom: var(--row-gap, 0);
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
