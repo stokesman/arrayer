@@ -2,8 +2,13 @@ import { Controls, Inspector, PlacingPopover } from 's8-arrayer-inspector';
 import { initialize as readyStore, store } from 's8-arrayer-store';
 
 const { registerBlockType } = window.wp.blocks;
-const { useBlockProps, getSpacingPresetCssVar, useStyleOverride } = window.wp.blockEditor;
-const { Button, Placeholder } = window.wp.components;
+const {
+	getSpacingPresetCssVar,
+	MediaPlaceholder,
+	useBlockProps,
+	useStyleOverride
+} = window.wp.blockEditor;
+const { Button } = window.wp.components;
 const { store: coreDataStore } = window.wp.coreData;
 const { useSelect } = window.wp.data;
 const { createElement: el, Fragment, useReducer, useRef } = window.wp.element;
@@ -204,11 +209,18 @@ const getAspectClass = ratio => {
 		// 	}`
 		useStyleOverride( { css } );
 
+		// Not sure this will be of use… I copied its like from the core Gallery block where
+		// also seems useless because the media placeholder is the only consumer and it’s not
+		// rendered as soon as `hasImages` is true (just like here).
+		const hasUploadingImage = hasImages && images.some(
+			img => ! img.id && img.url?.indexOf( 'blob:' ) === 0
+		);
+
 		let placehold;
 		if ( ! innards )
 			placehold = images?.length === 0
 				? 'fetchin’ fotos…'
-				: Placehold( { setAttributes } );
+				: el( Placehold, { setAttributes } );
 
 		return el(Fragment, null,
 			hasImages && el( Controls, {
@@ -287,18 +299,36 @@ const useBreakpoints = ( id ) => {
 	return breaks || [];
 }
 
+/**
+ * @param {Object} props
+ * @param {( attrs: Partial<BlockAttributes> ) => void } props.setAttributes */
 const Placehold = ( { setAttributes } ) => {
 	return el(
-		Placeholder,
-		{
+		MediaPlaceholder,
+		/** @type {Parameters<typeof MediaPlaceholder<true>>[0]} */ ( {
+			handleUpload: false,
 			icon: partialBlockType.icon,
-			label: partialBlockType.title,
-			instructions: 'Get ya some fotos…',
-		},
+			// This seems to do nothing but add a className. I’d hoped it might useful
+			// as way to append images but the whole placeholder is displayed.
+			// isAppender,
+			labels: {
+				title: partialBlockType.title,
+				instructions: 'Drag and drop images, upload, or choose from your library.',
+			},
+			onSelect: async ( selectedImages ) => {
+				const images = await getImageList( selectedImages );
+				setAttributes( { images } )},
+			accept: 'image/*',
+			allowedTypes: [ 'image' ],
+			multiple: true,
+			onError: () => {}, //onUploadError,
+			addToGallery: false,
+			// disableMediaButtons: hasUploadingImage,
+		} ),
 		el( Button, {
 			onClick: async () => {
 				if ( PEXELS_KEY ) setAttributes({ images: [] });
-				setAttributes({ images: await getImages() });
+				setAttributes({ images: await getImageList() });
 			},
 			children: 'Fetch dem fotos…',
 		} )
@@ -341,8 +371,27 @@ addFilter(
 
 const tiniestGif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
-// Populates images from Pexels if a API key is available and otherwise some dummy images.
-const getImages = async () => {
+/**
+ * Prepares a list of image data for the `images` attribute. If not passed a list from the
+ * media library, then either gets images from Pexels if a API key is available or creates
+ * some dummy images.
+ * 
+ * @param {Parameters<Parameters<typeof MediaPlaceholder<true>>[0]['onSelect']>[0]} [mediaLibraryImageList]
+ */
+const getImageList = async ( mediaLibraryImageList ) => {
+	if ( mediaLibraryImageList ) return mediaLibraryImageList.map(
+		( { alt, caption, id, link, sizes } ) => {
+			const { height, width, url } = sizes.full;
+			return {
+				alt,
+				aspectRatio: width / height,
+				caption,
+				id,
+				link,
+				src: url,
+			}
+		} )
+
 	if ( !PEXELS_KEY ) return Array.from(
 		{ length: 28 },
 		() => {
