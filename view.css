@@ -47,7 +47,9 @@
 }
 
 .s8-arrayer\/liner {
-	display: block;
+	display: flex;
+	flex-direction: column;
+	gap: var(--row-gap);
 }
 
 @container s8-arrayer-i-size ( width >= 300px ) {
