@@ -247,7 +247,7 @@ const placingReducer = ( state, incoming ) => {
 		);
 	},
 	save: ( { attributes, attributes: { images, method } } ) => {
-		if ( ! images?.length > 0 ) return null;
+		if ( ! images || images.length < 1 ) return null;
 
 		const styleMap = new Map();
 		const innards = images.map( ( { src, aspectRatio, style = {} }, index ) => {

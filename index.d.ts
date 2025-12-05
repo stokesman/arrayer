@@ -60,8 +60,17 @@ type InferBlockAttributesTypes<T> = {
     [K in keyof T]: InferBlockAttributeType<T[K]>;
 };
 
-export type BlockAttributes = InferBlockAttributesTypes< BlockDefinition[ 'attributes' ] >;
+export interface BlockAttributes extends InferBlockAttributesTypes< BlockDefinition[ 'attributes' ] > {
+	// It’d be cool to make the generics capable of infering this but as of now
+	// there’s not any additional data in the attribute defintion to go off of.
+	images: ImagesAttribute
+};
 
+type ImagesAttribute = Array<{
+	src: string
+	aspectRatio: number
+	style?: import('react').CSSProperties
+}>;
 
 // Store
 
