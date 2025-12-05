@@ -63,6 +63,16 @@ const getAspectClass = ratio => {
 	return mapAspects[ key ];
 };
 
+const placingInitialState = { isPlacementMode: false, placing: -1 };
+/** @type {import('react').Reducer<typeof placingInitialState, Partial<typeof placingInitialState>>} */
+const placingReducer = ( state, incoming ) => {
+	const nextIsPlacementMode = incoming.isPlacementMode ?? state.isPlacementMode;
+	return {
+		isPlacementMode: nextIsPlacementMode,
+		placing: nextIsPlacementMode ? incoming.placing ?? -1 : -1,
+	}
+}
+
 /** @type {typeof registerBlockType<BlockAttributes>} */(registerBlockType)(
 	blockName, {
 	...partialBlockType,
@@ -72,19 +82,13 @@ const getAspectClass = ratio => {
 		const hasImages = images?.length > 0;
 
 		const [ { isPlacementMode, placing }, dispatchPlacement ] = useReducer(
-			( state, incoming ) => {
-				const nextIsPlacementMode = incoming.isPlacementMode ?? state.isPlacementMode;
-				return {
-					isPlacementMode: nextIsPlacementMode,
-					placing: nextIsPlacementMode ? incoming.placing ?? "-1" : "-1",
-				}
-			},
-			{ isPlacementMode: false, placing: "-1" }
+			placingReducer,
+			placingInitialState
 		);
 
 		const placePopoverRef = useRef();
 
-		let imagePlacementProps = false,
+		let imagePlacementProps,
 		    placePopover;
 		if ( isPlacementMode ) {
 			const setItemStyle = ( style ) => {
@@ -104,22 +108,26 @@ const getAspectClass = ratio => {
 				setAttributes( { ...attributes, images: [ ...images ] } );
 			};
 			imagePlacementProps = {
-				onClick: ( { target } ) => dispatchPlacement( {
-					placing:
-						'index' in target.dataset &&
+				/** @param {MouseEvent & {target: HTMLElement | null}} event */
+				onClick: ( { target } ) => {
+					const nextPlacing =
+						target?.dataset.index &&
 						! target.matches( '.is-placing' )
-							? target.dataset.index
-							: '-1'
-				} ),
-				...( placing !== '-1' && {
+							? parseInt( target.dataset.index )
+							: -1
+					dispatchPlacement( { placing: nextPlacing } )
+				},
+				...( placing !== -1 && {
+					/** @param {KeyboardEvent & {target: HTMLElement | null}} event */
 					onKeyDownCapture: ( event ) => {
 						const { key, target } = event;
+						const { defaultView } = target?.ownerDocument ?? {}
 						const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[ key ];
-						if ( ! delta ) return;
+						if ( ! delta || ! target || ! defaultView ) return;
 
 						event.preventDefault();
 						const crossAxis = /L|R/.test( key ) ? 'Column' : 'Row';
-						const { getComputedStyle } = target.ownerDocument.defaultView;
+						const { getComputedStyle } = defaultView;
 						const place = `grid${ crossAxis }End`;
 						const span = `grid${ crossAxis }Start`;
 						const img = target.getElementsByTagName('img').item( placing );
@@ -171,7 +179,7 @@ const getAspectClass = ratio => {
 							gridColumnEnd && `grid-column-end:${ gridColumnEnd }`
 						]
 					);
-				const isPlacing = placing === `${ index }`;
+				const isPlacing = placing === index;
 				return el( 'img', {
 					src,
 					style: restStyle,
