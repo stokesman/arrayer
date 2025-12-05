@@ -187,6 +187,9 @@ const placingReducer = ( state, incoming ) => {
 					key: index,
 					ref: isPlacing ? placePopoverRef.current : null,
 					className: cN(
+						// If the image is uploading aspectRatio won’t be accurate. For the
+						// sake of polish, perhaps a ref effect could be attached only in
+						// such cases and it could use the natural(Width|Height) and set this.
 						getAspectClass( aspectRatio ),
 						isPlacing && 'is-placing'
 					),
@@ -216,13 +219,6 @@ const placingReducer = ( state, incoming ) => {
 		// 		}
 		// 	}`
 		useStyleOverride( { css } );
-
-		// Not sure this will be of use… I copied its like from the core Gallery block where
-		// also seems useless because the media placeholder is the only consumer and it’s not
-		// rendered as soon as `hasImages` is true (just like here).
-		const hasUploadingImage = hasImages && images.some(
-			img => ! img.id && img.url?.indexOf( 'blob:' ) === 0
-		);
 
 		let placehold;
 		if ( ! innards )
@@ -314,7 +310,6 @@ const Placehold = ( { setAttributes } ) => {
 	return el(
 		MediaPlaceholder,
 		/** @type {Parameters<typeof MediaPlaceholder<true>>[0]} */ ( {
-			handleUpload: false,
 			icon: partialBlockType.icon,
 			// This seems to do nothing but add a className. I’d hoped it might useful
 			// as way to append images but the whole placeholder is displayed.
@@ -323,9 +318,17 @@ const Placehold = ( { setAttributes } ) => {
 				title: partialBlockType.title,
 				instructions: 'Drag and drop images, upload, or choose from your library.',
 			},
+			/**
+			 * The @types type is bunk, there’s no `id` on an uploading image.
+			 * @param {unknown} selectedImages
+			 */
 			onSelect: async ( selectedImages ) => {
-				const images = await getImageList( selectedImages );
-				setAttributes( { images } )},
+				const images = await getImageList(
+				/** @type {({url: string} & Record<string, *>)[]} selectedImages */(
+					selectedImages
+				) );
+				setAttributes( { images } );
+			},
 			accept: 'image/*',
 			allowedTypes: [ 'image' ],
 			multiple: true,
@@ -384,12 +387,24 @@ const tiniestGif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALA
  * media library, then either gets images from Pexels if a API key is available or creates
  * some dummy images.
  * 
- * @param {Parameters<Parameters<typeof MediaPlaceholder<true>>[0]['onSelect']>[0]} [mediaLibraryImageList]
+ * @param {({url: string} & Record<string, *>)[]} [mediaLibraryImageList]
  */
 const getImageList = async ( mediaLibraryImageList ) => {
 	if ( mediaLibraryImageList ) return mediaLibraryImageList.map(
-		( { alt, caption, id, link, sizes } ) => {
-			const { height, width, url } = sizes.full;
+		( data ) => {
+			const { alt, caption, id, link } = data;
+			const isUploading = ! ( 'id' in data );
+			let height, width, url;
+			if ( isUploading ) {
+				[ height, width, url ] = [ 333, 333, data.url ];
+			}
+			// The image was uploaded; `data` has a shape like an attachement post type.
+			else if ( 'media_details' in data ) {
+				( { height, width, source_url: url } = data.media_details.sizes.full );
+			// Existing image; `data` has another shape.
+			} else {
+				( { height, width, url } = data.sizes.full );
+			}
 			return {
 				alt,
 				aspectRatio: width / height,
