@@ -91,17 +91,23 @@ const placingReducer = ( state, incoming ) => {
 		let imagePlacementProps,
 		    placePopover;
 		if ( isPlacementMode ) {
+			/** @param {import('react').CSSProperties} style */
 			const setItemStyle = ( style ) => {
 				const itemData = images.at( placing );
+				if ( ! ( itemData ) ) return;
+
+				/** @type {typeof style} */
 				const nextStyle = {};
-				const sharedKeys = new Set( [
+				itemData.style ||= {};
+				const sharedKeys = new Set( /** @type {Array<keyof typeof style>} */( [
 					...Object.keys( style ),
 					...Object.keys( itemData.style )
-				] );
+				] ) );
 				for ( const key of sharedKeys ) {
 					const nextValue = style[ key ];
 					// Omits keys with nullish values as a way to unset them.
 					if ( nextValue == null && key in style ) continue;
+
 					nextStyle[ key ] = nextValue ?? itemData.style[ key ];
 				}
 				images[ placing ] = { ...itemData, style: nextStyle };
@@ -128,8 +134,8 @@ const placingReducer = ( state, incoming ) => {
 						event.preventDefault();
 						const crossAxis = /L|R/.test( key ) ? 'Column' : 'Row';
 						const { getComputedStyle } = defaultView;
-						const place = `grid${ crossAxis }End`;
-						const span = `grid${ crossAxis }Start`;
+						const place = /** @type {const} */( `grid${ crossAxis }End` );
+						const span = /** @type {const} */( `grid${ crossAxis }Start` );
 						const img = target.getElementsByTagName('img').item( placing );
 						const imageData = images.at( placing );
 						const placeValue = imageData.style[ place ] ?? computeAutoPlacement(
