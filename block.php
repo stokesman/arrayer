@@ -26,19 +26,14 @@ add_action( 'init', function() {
 add_action( 'enqueue_block_editor_assets', __NAMESPACE__ . '\ready_modules' );
 
 function ready_modules() {
-	$block_script_deps = [
-		[ 'id' => SLUG . '-store' ],
-		[ 'id' => SLUG . '-inspector' ]
-	];
-	$inspector_script_deps = [ [ 'id' => SLUG . '-store' ] ];
-
-	wp_register_script_module( SLUG . '-store', src( 'store.js' ) );
-	wp_register_script_module( SLUG . '-inspector', src( 'inspector.js' ), $inspector_script_deps );
+	// There’s no need to enqueue this as a module (now that the other modules are bundled in).
+	// Yet the `script_module_data_{}` filter would have to be converted to `wp_add_inline_script`
+	// and for the moment, nah.
 	wp_enqueue_script_module(
 		SLUG . '-block',
-		src( 'block.js' ),
-		$block_script_deps,
-		version( 'block.js' )
+		src( 'build/block.js' ),
+		[],
+		version( 'build/block.js' )
 	);
 }
 

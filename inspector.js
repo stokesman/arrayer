@@ -32,6 +32,7 @@ const { store: coreDataStore } = window.wp.coreData;
 const { dispatch, useDispatch, useSelect } = window.wp.data;
 const { createElement: el, Fragment, useImperativeHandle, useRef, useState } = window.wp.element;
 
+import styles from './editor.module.css';
 import { store } from 's8-arrayer-store';
 
 const gapLabel = 'Gap';
@@ -84,7 +85,7 @@ export const PlacingPopover = ( { itemData, handle, setItemStyle } ) => {
 		{
 			anchor,
 			animate: false,
-			className: 's8-arrayer/place-overlay',
+			className: styles.placeOverlay,
 			focusOnMount: false,
 			placement: 'overlay',
 			variant: 'unstyled',
@@ -93,14 +94,14 @@ export const PlacingPopover = ( { itemData, handle, setItemStyle } ) => {
 		},
 		el(
 			'div',
-			{ className: 's8-arrayer/place-pill' },
+			{ className: styles.placePill },
 			el(
 				Button,
 				{
 					accessibleWhenDisabled: true,
 					disabled,
 					variant: 'link',
-					className: 's8-arrayer/place-reset',
+					className: styles.placeReset,
 					onClick: () => {
 						setItemStyle( { gridRowEnd: null, gridColumnEnd: null } );
 					},
@@ -236,7 +237,7 @@ export const Inspector = ( {
 			el(
 				ToolsPanelItem,
 				{
-					className: 's8-demo-wp-masonry-block/gap-control',
+					className: styles.gapControl,
 					label: gapLabel,
 					panelId: clientId,
 					isShownByDefault: true,
@@ -266,9 +267,6 @@ export const Inspector = ( {
 								}
 							});
 						}
-					} ),
-					usePadding && el( 'style', {
-						children: '.s8-demo-wp-masonry-block\\/gap-control fieldset{ opacity: .5 }'
 					} )
 				),
 			)
@@ -391,7 +389,7 @@ const BreakpointSetsManager = ( {
 		return isEditingSelf
 			? el(
 				Item,
-				{ className: 's8-arrayer-list-item+is-editing' },
+				{ className: styles.listItem$isEditing },
 				el(
 					BreakpointSetEdit,
 					{ subject: set, effectIsMatch }
@@ -400,7 +398,7 @@ const BreakpointSetsManager = ( {
 			: el(
 				Item,
 				{
-					className: 's8-arrayer-list-item',
+					className: styles.listItem,
 					inert: isEditingSibling ? 'true' : null,
 				},
 				el( Text, {
@@ -417,7 +415,7 @@ const BreakpointSetsManager = ( {
 				el( DropdownMenu, {
 					label: 'Actions',
 					icon: 'ellipsis',
-					className: 's8-arrayer/breakpointer/set-actions-dropdown',
+					className: styles.breakpointer__setActionsDropdown,
 					toggleProps: { size: 'small', style: { transform: 'rotate(90deg)', WebkitTextStroke: '1.75px #fff' } },
 					popoverProps: { resize: false },
 					children: ( { onClose } ) => el( Fragment, null,
@@ -449,13 +447,13 @@ const BreakpointSetsManager = ( {
 	return el(
 		BaseControl,
 		{
-			// className: 's8-arrayer/breakpointer',
+			// className: styles.breakpointer',
 			// as: 'fieldset',
 			help,
 			__nextHasNoMarginBottom: true,
 		},
 		el( HStack,
-			{ className: 's8-arrayer/breakpointer/header' },
+			{ className: styles.breakpointer__header },
 			el(
 				BaseControl.VisualLabel,
 				null,
@@ -475,7 +473,7 @@ const BreakpointSetsManager = ( {
 		el(
 			ItemGroup,
 			{
-				className: 's8-arrayer/breakpointer/set-list',
+				className: styles.breakpointer__setList,
 				isBordered: true,
 				isSeparated: true,
 				size: 'medium'
@@ -521,21 +519,21 @@ const BreakpointSetEdit = ( { subject, effectIsMatch } ) => {
 	const effectItem = useMergeRefs( [ effectIsMatch, effectBreakerComparatorClassAsUnitSelect ] );
 	return el(
 		'div',
-		{ className: 's8-arrayer/breakpoint-set-edit' },
+		{ className: styles.breakpointSetEdit },
 		el( InputControl, {
 			label: 'Breakpoint set label',
 			placeholder: 'Label this set…',
 			value: label,
 			onChange: ( nextLabel ) =>
 				editBreakpointSet( id, { label: nextLabel } ),
-			className: 's8-arrayer/breakpoint-set-edit/label',
+			className: styles.breakpointSetEdit__label,
 			hideLabelFromVision: true,
 			size: 'compact',
 		} ),
 		el(
 			ItemGroup,
 			{
-				className: 's8-arrayer/breakpoint-set-edit/list',
+				className: styles.breakpointSetEdit__list,
 				isSeparated: true,
 				size: 'small',
 			},
@@ -547,12 +545,12 @@ const BreakpointSetEdit = ( { subject, effectIsMatch } ) => {
 					{
 						ref: effectItem,
 						'data-query': query,
-						className: 's8-arrayer-list-item',
+						className: styles.listItem,
 					},
 					el( UnitControl, {
 						...sharedUnitAndNumberInputProps,
 						hideLabelFromVision,
-						className: 's8-arrayer/breakpoint-set-edit/query-width',
+						className: styles.breakpointSetEdit__queryWidth,
 						label: 'Width query',
 						value: width,
 						onChange: ( nextWidth ) =>
@@ -565,7 +563,7 @@ const BreakpointSetEdit = ( { subject, effectIsMatch } ) => {
 							el(
 								'select',
 								{
-									className: 's8-arrayer/breakpoint-set-edit/query-comparator',
+									className: styles.breakpointSetEdit__queryComparator,
 									onChange: ( { target: { value: nextComparator } } ) =>
 										setBreakpoint(
 											subject,
@@ -581,7 +579,7 @@ const BreakpointSetEdit = ( { subject, effectIsMatch } ) => {
 					el( NumberControl, {
 						...sharedUnitAndNumberInputProps,
 						hideLabelFromVision,
-						className: 's8-arrayer/breakpoint-set-edit/upto',
+						className: styles.breakpointSetEdit__upto,
 						label: 'Slots',
 						value: count,
 						min: 2,
@@ -596,7 +594,7 @@ const BreakpointSetEdit = ( { subject, effectIsMatch } ) => {
 						spinControls: 'none',
 					} ),
 					el( Button, {
-						className: 's8-arrayer/breakpoint-set-edit/delete',
+						className: styles.breakpointSetEdit__delete,
 						label: 'Delete',
 						icon: 'minus',
 						size: 'small',
@@ -610,7 +608,7 @@ const BreakpointSetEdit = ( { subject, effectIsMatch } ) => {
 			} ),
 			el(
 				Item,
-				{ className: 's8-arrayer-list-item' },
+				{ className: styles.listItem },
 				el(
 					Button,
 					{

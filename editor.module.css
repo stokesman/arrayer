@@ -1,14 +1,19 @@
 /* Note: JS moves these styles into the body element they have precedence over
    the wp-components CSS-in-JS styles and less specific selectors can be used. */
 
+/* Note: use of attribute selectors instead of classes, e.g. [class~="s8-arrayer"]
+   is to avoid the class name being added to the CSS module map and to target any
+   elements that sport it. It’s like :global() but that still adds the class name
+   in the map. */
+
 /* CONTENT */
-.s8-arrayer img[class] {
+[class~="s8-arrayer"] img[class] {
 	pointer-events: auto; /* until gutenberg stops setting this to none */
 	cursor: default;
 }
 
 /* UI */
-.s8-arrayer\/place-overlay {
+.placeOverlay {
 	/* Keep behind the block toolbar. I hoped another slot like "__unstable-block-tools-after"
 	   would make this unnecessary but at the moment there’s no difference. */
 	z-index: 30;
@@ -25,34 +30,42 @@
 		box-shadow: inset 0 0 0 1.5px var(--wp-admin-theme-color);
 	}
 
-	&, & > .components-popover__content {
+	&, & > [class~=components-popover__content] {
 		pointer-events: none;
 	}
 
-	> .components-popover__content {
+	> [class~=components-popover__content] {
 		display: flex;
 	}
 }
-.s8-arrayer\/place-pill {
+.placePill {
 	margin: auto;
 	box-shadow: 0 0 0 2px var( --gc, #fff8 );
 	background: #fff;
 	padding: 4px;
 	border-radius: 9em;
 }
-[class].s8-arrayer\/place-reset {
+[class].placeReset {
 	pointer-events: auto;
 	padding-inline: 8px;
 	border-radius: inherit;
 }
 
-.s8-arrayer-list-item {
+/* UI: Gap */
+
+.gapControl [inert][class~=components-disabled] {
+	opacity: .5
+}
+
+/* - */
+
+.listItem {
 	display: flex;
 	align-items: center;
 	gap: 4px;
 }
 
-.s8-arrayer-list-item\+is-editing {
+.listItem\$isEditing {
 	padding: 0;
 
 	&::before {
@@ -64,7 +77,8 @@
 }
 
 /* UI: Breakpointer | Breaker */
-.s8-arrayer\/breakpointer\/header {
+
+.breakpointer__header {
 	margin-block-end: 8px;
 	align-items: end;
 
@@ -73,43 +87,43 @@
 	}
 }
 
-.s8-arrayer\/breakpointer\/set-list {
+.breakpointer__setList {
 	position: relative;
 }
 
-.s8-arrayer\/breakpointer\/set-actions-dropdown {
+.breakpointer__setActionsDropdown {
 	margin-inline: auto 0;
 }
 
-.s8-arrayer\/breakpoint-set-edit {
+.breakpointSetEdit {
 	position: relative;
 	background: #fff;
 	padding: 4px;
 	box-shadow: 0 0 4px 0px #0003;
 
 	/* Style the label input after the PaletteEdit components’s label input. */
-	.s8-arrayer\/breakpoint-set-edit\/label .components-input-control__container {
+	.breakpointSetEdit__label [class~=components-input-control__container] {
 		background: #f0f0f0;
 		border-radius: 1px;
 	}
 
 	/* Only override input border styles when the input itself is not focused. */
-	.components-input-control__input:not(:focus) {
+	[class~=components-input-control__input]:not(:focus) {
 		/* No border for the label */
-		.s8-arrayer\/breakpoint-set-edit\/label & ~ .components-input-control__backdrop {
+		.breakpointSetEdit__label & ~ [class~=components-input-control__backdrop] {
 			border: none;
 		}
 		/* Light border for the other inputs. */
-		.s8-arrayer\/breakpoint-set-edit\/list & ~ .components-input-control__backdrop {
+		.breakpointSetEdit__list & ~ [class~=components-input-control__backdrop] {
 			border-color: #e5e5e5;
 		}
 	}
 }
 
-.s8-arrayer\/breakpoint-set-edit\/list {
+.breakpointSetEdit__list {
 	margin-inline: -4px;
 
-	.s8-arrayer-list-item {
+	.listItem {
 		align-items: end;
 		gap: 8px;
 
@@ -118,20 +132,20 @@
 		}
 	}
 
-	.s8-arrayer\/breakpoint-set-edit\/query-width,
-	.s8-arrayer\/breakpoint-set-edit\/upto {
+	.breakpointSetEdit__queryWidth,
+	.breakpointSetEdit__upto {
 		margin-block-end: 0;
 	}
 
-	[class].s8-arrayer\/breakpoint-set-edit\/query-comparator {
+	[class].breakpointSetEdit__queryComparator {
 		margin-inline: 8px 0;
 	}
 
-	.s8-arrayer\/breakpoint-set-edit\/upto {
+	.breakpointSetEdit__upto {
 		flex-shrink: 1.4;
 	}
 
-	.s8-arrayer\/breakpoint-set-edit\/delete {
+	.breakpointSetEdit__delete {
 		margin-block-end: 8px;
 	}
 }

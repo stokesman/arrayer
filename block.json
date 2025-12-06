@@ -39,6 +39,6 @@
 			"padding": true
 		}
 	},
-	"style": "file:view.css",
-	"editorStyle": "file:editor.css"
+	"style": "file:build/view.css",
+	"editorStyle": "file:build/block.css"
 }
