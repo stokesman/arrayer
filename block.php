@@ -1,10 +1,10 @@
 <?php
-namespace s8\WP\ArrayerBlock;
+namespace S8\WP\ArrayerBlock;
 
 defined( 'ABSPATH' ) || exit;
 
 use const S8\WP\ArrayerBlock\SLUG;
-use const s8\WP\ArrayerBlock\BreakpointSets\REST_PATHS;
+use const S8\WP\ArrayerBlock\BreakpointSets\REST_PATHS;
 
 function version( $path ) {
 	return WP_DEBUG
