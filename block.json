@@ -3,7 +3,6 @@
 	"apiVersion": 3,
 	"name": "s8/arrayer",
 	"title": "Arrayer",
-	"icon": "schedule",
 	"description": "Array images in masonry-like splendor.",
 	"category": "media",
 	"attributes": {

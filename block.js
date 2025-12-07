@@ -1,5 +1,6 @@
 import { Controls, Inspector, PlacingPopover } from 's8-arrayer-inspector';
 import { initialize as readyStore, store } from 's8-arrayer-store';
+import icon from './icon.jsx';
 
 const { registerBlockType } = window.wp.blocks;
 const {
@@ -76,6 +77,7 @@ const placingReducer = ( state, incoming ) => {
 /** @type {typeof registerBlockType<BlockAttributes>} */(registerBlockType)(
 	blockName, {
 	...partialBlockType,
+	icon,
 
 	edit: ( { attributes, clientId, setAttributes } ) => {
 		const { images, method } = attributes;
@@ -316,7 +318,7 @@ const Placehold = ( { setAttributes } ) => {
 	return el(
 		MediaPlaceholder,
 		/** @type {Parameters<typeof MediaPlaceholder<true>>[0]} */ ( {
-			icon: partialBlockType.icon,
+			icon,
 			// This seems to do nothing but add a className. I’d hoped it might useful
 			// as way to append images but the whole placeholder is displayed.
 			// isAppender,

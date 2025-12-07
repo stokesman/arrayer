@@ -61,7 +61,7 @@ add_filter(
 		foreach ( $blockType as $key => $value )
 			if (
 				match ( $key ) {
-					'name', 'title', 'icon', 'description', 'attributes', 'supports' => true,
+					'name', 'title', 'description', 'attributes', 'supports' => true,
 					default => false,
 				}
 			) $partialBlockType[ $key ] = $value;

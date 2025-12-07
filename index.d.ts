@@ -30,7 +30,6 @@ export type BlockScriptModuleData = {
 	partialBlockType: Pick< BlockDefinition,
 		'name' |
 		'title' |
-		'icon' |
 		'description' |
 		'attributes' |
 		'supports'
