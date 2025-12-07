@@ -32,8 +32,9 @@ const { store: coreDataStore } = window.wp.coreData;
 const { dispatch, useDispatch, useSelect } = window.wp.data;
 const { createElement: el, Fragment, useImperativeHandle, useRef, useState } = window.wp.element;
 
-import styles from './editor.module.css';
+import { check, closeSmall, create, desktop, moreVertical, moveTo, pencil, replace, trash } from '@wordpress/icons';
 import { store } from 's8-arrayer-store';
+import styles from './editor.module.css';
 
 const gapLabel = 'Gap';
 const gapSides = [ 'vertical', 'horizontal' ];
@@ -143,7 +144,7 @@ export const Controls = ( {
 			),
 			el( ToolbarDropdownMenu, {
 				label: 'Breakpoints',
-				icon: 'screenoptions',
+				icon: desktop,
 				children: () => {
 					return el( Fragment, null,
 						el( MenuItemsChoice, {
@@ -193,7 +194,7 @@ export const Controls = ( {
 				} ),
 			} ),
 			el( ToolbarButton, {
-				icon: 'controls-repeat',
+				icon: replace,
 				label: 'First to last',
 				onClick: () => {
 					const [ one, ...rest ] = attributes.images;
@@ -201,7 +202,7 @@ export const Controls = ( {
 				}
 			} ),
 			el( ToolbarButton, {
-				icon: 'move',
+				icon: moveTo,
 				label: 'Enable manual placement',
 				isPressed: isPlacementMode,
 				onClick: () => {
@@ -408,25 +409,25 @@ const BreakpointSetsManager = ( {
 					children: set.label,
 				} ),
 				el( Icon, {
-					icon: isDefault && 'saved',
+					icon: isDefault && check,
 					size: 16,
-					style: { color: 'var(--wp-admin-theme-color)' },
+					style: { fill: 'var(--wp-admin-theme-color)' },
 				} ),
 				el( DropdownMenu, {
 					label: 'Actions',
-					icon: 'ellipsis',
+					icon: moreVertical,
 					className: styles.breakpointer__setActionsDropdown,
-					toggleProps: { size: 'small', style: { transform: 'rotate(90deg)', WebkitTextStroke: '1.75px #fff' } },
+					toggleProps: { size: 'small' },
 					popoverProps: { resize: false },
 					children: ( { onClose } ) => el( Fragment, null,
 						el( MenuItem, {
-							icon: 'edit',
+							icon: pencil,
 							onClick: () => startEditingBreakpointSet( set.id )
 						}, 'Edit' ),
 						// Maybe…
-						// el( MenuItem, { icon: 'clipboard' }, 'Duplicate' ),
+						// el( MenuItem, { icon: addCard }, 'Duplicate' ),
 						el( MenuItem, {
-							icon: 'saved',
+							icon: check,
 							disabled: isDefault,
 							onClick: () => {
 								setDefaultBreakpointSet( set.id );
@@ -434,7 +435,7 @@ const BreakpointSetsManager = ( {
 							}
 						}, 'Set as default' ),
 						el( MenuItem, {
-							icon: 'minus',
+							icon: trash,
 							isDestructive: true,
 							onClick: () => {
 								deleteBreakpointSet( set.id )
@@ -464,7 +465,7 @@ const BreakpointSetsManager = ( {
 				Button,
 				{
 					size: 'small',
-					icon: 'plus-alt2',
+					icon: create,
 					label: 'Add new breakpoint set',
 					disabled: !! editingBreakpointSetId,
 					onClick: addBreakpointSet,
@@ -596,7 +597,7 @@ const BreakpointSetEdit = ( { subject, effectIsMatch } ) => {
 					el( Button, {
 						className: styles.breakpointSetEdit__delete,
 						label: 'Delete',
-						icon: 'minus',
+						icon: closeSmall,
 						size: 'small',
 						disabled: length < 2,
 						accessibleWhenDisabled: true,
@@ -613,7 +614,7 @@ const BreakpointSetEdit = ( { subject, effectIsMatch } ) => {
 					Button,
 					{
 						label: 'Add breakpoint',
-						icon: 'plus-alt2',
+						icon: create,
 						size: 'small',
 						onClick: () => {
 							setBreakpoint( subject, breaks.length, {} )
