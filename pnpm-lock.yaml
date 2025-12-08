@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      copy-text-to-clipboard:
+        specifier: ^3.2.2
+        version: 3.2.2
     devDependencies:
       '@wordpress/api-fetch':
         specifier: ^7.36.0
@@ -29,6 +33,9 @@ importers:
       '@wordpress/icons':
         specifier: ^11.3.0
         version: 11.3.0(react@18.3.1)
+      '@wordpress/notices':
+        specifier: ^5.36.0
+        version: 5.36.0(react@18.3.1)
       shx:
         specifier: ^0.4.0
         version: 0.4.0
@@ -777,6 +784,10 @@ packages:
 
   convert-source-map@1.9.0:
     resolution: {integrity: sha512-ASFBup0Mz1uyiIjANan1jzLQami9z1PoYSZCiiYW2FczPbenXc45FZdBZLzOT+r6+iciuEModtmCti+hjaAk0A==}
+
+  copy-text-to-clipboard@3.2.2:
+    resolution: {integrity: sha512-T6SqyLd1iLuqPA90J5N4cTalrtovCySh58iiZDGJ6FGznbclKh4UI+FGacQSgFzwKG77W7XT5gwbVEbd9cIH1A==}
+    engines: {node: '>=12'}
 
   cosmiconfig@7.1.0:
     resolution: {integrity: sha512-AdmX6xUzdNASswsFtmwSt7Vj8po9IuqXm0UXz7QKPuEUmPB4XyjGfaAr2PSuELMwkRMVH1EpIkX5bTZGRB3eCA==}
@@ -2552,6 +2563,8 @@ snapshots:
       upper-case: 2.0.2
 
   convert-source-map@1.9.0: {}
+
+  copy-text-to-clipboard@3.2.2: {}
 
   cosmiconfig@7.1.0:
     dependencies:

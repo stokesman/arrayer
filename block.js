@@ -1,3 +1,6 @@
+import { dispatch, useSelect } from '@wordpress/data';
+import { store as noticesStore } from '@wordpress/notices';
+import copyTextToClipboard from 'copy-text-to-clipboard';
 import { Controls, Inspector, PlacingPopover } from 's8-arrayer-inspector';
 import { initialize as readyStore, store } from 's8-arrayer-store';
 import icon from './icon.jsx';
@@ -11,35 +14,336 @@ const {
 } = window.wp.blockEditor;
 const { Button } = window.wp.components;
 const { store: coreDataStore } = window.wp.coreData;
-const { useSelect } = window.wp.data;
 const { createElement: el, Fragment, useReducer, useRef } = window.wp.element;
 const { addFilter } = window.wp.hooks;
 
 /** @import {BlockAttributes, BlockScriptModuleData} from "$types" */
 
-const dataScript = document.getElementById( 'wp-script-module-data-s8-arrayer-block' );
-/** @type {BlockScriptModuleData} */
-let data = {};
-if ( dataScript ) {
-    try {
-        data = JSON.parse( dataScript.textContent );
-    } catch {}
+const getArrayerScriptData = () => {
+	try {
+		const dataScript = document.getElementById( 'wp-script-module-data-s8-arrayer-block' );
+		if ( ! dataScript ) throw new ReferenceError(
+			undefined,
+			{ cause: 'The script module data element was not found.' }
+		);
+		/** @type {BlockScriptModuleData} */
+		const data = JSON.parse( dataScript.textContent );
+		return data;
+	} catch ( err ) {
+		if ( ! ( err instanceof Error ) ) throw err;
+
+		const userMessage = 'Arrayer block cannot be registered due to an error.';
+		const detailedMessage = `${ userMessage }\n${
+			[ err.name, err.message, err.cause ].filter( Boolean ).join('\n')
+		}`;
+		dispatch( noticesStore ).createErrorNotice(
+			userMessage,
+			{ actions: [
+				{
+					label: 'Copy error',
+					/** @param {MouseEvent & {currentTarget: HTMLButtonElement}} event */
+					onClick: ( { currentTarget } ) => {
+						const didCopy = copyTextToClipboard( detailedMessage );
+						if ( didCopy )
+							currentTarget.textContent = 'Copied ✔️';
+						else alert(
+							`Copy unsuccesful.\nTo report the original error, copy what follows:\n\n${ detailedMessage }`
+						)
+					}
+				}
+			] }
+		);
+	}
 }
 
-const {
-	editorStyleId,
-	partialBlockType: { name: blockName, ...partialBlockType },
-	pexelsKey: PEXELS_KEY,
-	restPaths,
-} = data;
+const data = getArrayerScriptData();
 
-// Moves the editor style to the body so less specificity hacks are required
-// for the styles to have precedence over wp-components CSS-in-JS styles.
-document.body.appendChild( /** @type {HTMLLinkElement} */(
-	document.getElementById( editorStyleId ) )
-);
+/** @type {BlockScriptModuleData['pexelsKey']} */
+let PEXELS_KEY;
 
-readyStore( restPaths, partialBlockType.title );
+if ( data ) {
+	PEXELS_KEY = data.pexelsKey;
+	const {
+		editorStyleId,
+		partialBlockType: { name: blockName, ...partialBlockType },
+		restPaths,
+	} = data;
+
+	// Moves the editor style to the body so less specificity hacks are required
+	// for the styles to have precedence over wp-components CSS-in-JS styles.
+	document.body.appendChild( /** @type {HTMLLinkElement} */(
+		document.getElementById( editorStyleId ) )
+	);
+
+	readyStore( restPaths, partialBlockType.title );
+
+	addFilter(
+		'blocks.getBlockDefaultClassName',
+		's8-arrayer/set-block-custom-class-name',
+		( className, $blockName ) =>
+			blockName === $blockName ? baseClassname() : className,
+	);
+
+	/** @type {typeof registerBlockType<BlockAttributes>} */(registerBlockType)(
+		blockName, {
+		...partialBlockType,
+		icon,
+
+		edit: ( { attributes, clientId, setAttributes } ) => {
+			const { images, method } = attributes;
+			const hasImages = images?.length > 0;
+
+			const [ { isPlacementMode, placing }, dispatchPlacement ] = useReducer(
+				placingReducer,
+				placingInitialState
+			);
+
+			const placePopoverRef = useRef();
+
+			let imagePlacementProps,
+			    placePopover;
+			if ( isPlacementMode ) {
+				/** @param {import('react').CSSProperties} style */
+				const setItemStyle = ( style ) => {
+					const itemData = images.at( placing );
+					if ( ! ( itemData ) ) return;
+
+					/** @type {typeof style} */
+					const nextStyle = {};
+					itemData.style ||= {};
+					const sharedKeys = new Set( /** @type {Array<keyof typeof style>} */( [
+						...Object.keys( style ),
+						...Object.keys( itemData.style )
+					] ) );
+					for ( const key of sharedKeys ) {
+						const nextValue = style[ key ];
+						// Omits keys with nullish values as a way to unset them.
+						if ( nextValue == null && key in style ) continue;
+
+						nextStyle[ key ] = nextValue ?? itemData.style[ key ];
+					}
+					images[ placing ] = { ...itemData, style: nextStyle };
+					setAttributes( { ...attributes, images: [ ...images ] } );
+				};
+				imagePlacementProps = {
+					/** @param {MouseEvent & {target: HTMLElement | null}} event */
+					onClick: ( { target } ) => {
+						const nextPlacing =
+							target?.dataset.index &&
+							! target.matches( '.is-placing' )
+								? parseInt( target.dataset.index )
+								: -1
+						dispatchPlacement( { placing: nextPlacing } )
+					},
+					...( placing !== -1 && {
+						/** @param {KeyboardEvent & {target: HTMLElement | null}} event */
+						onKeyDownCapture: ( event ) => {
+							const { key, target } = event;
+							const { defaultView } = target?.ownerDocument ?? {}
+							const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[ key ];
+							if ( ! delta || ! target || ! defaultView ) return;
+
+							event.preventDefault();
+							const crossAxis = /L|R/.test( key ) ? 'Column' : 'Row';
+							const { getComputedStyle } = defaultView;
+							const place = /** @type {const} */( `grid${ crossAxis }End` );
+							const span = /** @type {const} */( `grid${ crossAxis }Start` );
+							const img = target.getElementsByTagName('img').item( placing );
+							const imageData = images.at( placing );
+							const placeValue = imageData.style[ place ] ?? computeAutoPlacement(
+								img.parentElement, img, crossAxis
+							);
+							const spanValue = getComputedStyle( img )[ span ];
+							const min = 1 + ~~spanValue.replace( 'span ', '' );
+							/** @todo Having this hard coded makes no sense. Particularly, for the
+							 * rows which have no predictable end. */
+							const max = 13;
+							const nextPlaceValue = Math.max(
+								min,
+								Math.min( max, ~~placeValue + delta )
+							)
+							setItemStyle( { [ place ]: nextPlaceValue } );
+						}
+					} ),
+				};
+				placePopover = isPlacementMode && el(
+					PlacingPopover,
+					{
+						itemData: images[ placing ],
+						handle: placePopoverRef,
+						setItemStyle,
+					}
+				);
+			}
+
+			const blockRef = useRef();
+			const blockProps = useBlockProps( {
+				ref: blockRef,
+				className: `method-${ method }`,
+				style: getGapStyle( attributes ),
+				...imagePlacementProps
+			} );
+
+			let innards = null;
+			const styleMap = new Map();
+			if ( hasImages )
+				innards = images.map( ( { src, aspectRatio, style = {} }, index ) => {
+					const { gridRowEnd, gridColumnEnd, ...restStyle } = style;
+					if ( gridRowEnd || gridColumnEnd )
+						styleMap.set(
+							`#block-${clientId} img:nth-of-type(${ index + 1 })`,
+							[
+								gridRowEnd && `grid-row-end:${ gridRowEnd }`,
+								gridColumnEnd && `grid-column-end:${ gridColumnEnd }`
+							]
+						);
+					const isPlacing = placing === index;
+					return el( 'img', {
+						src,
+						style: restStyle,
+						alt: '',
+						key: index,
+						ref: isPlacing ? placePopoverRef.current : null,
+						className: cN(
+							// If the image is uploading aspectRatio won’t be accurate. For the
+							// sake of polish, perhaps a ref effect could be attached only in
+							// such cases and it could use the natural(Width|Height) and set this.
+							getAspectClass( aspectRatio ),
+							isPlacing && 'is-placing'
+						),
+						'data-index': index,
+					} )
+				} );
+
+			let css = '';
+			for ( const [ selector, rules ] of styleMap )
+				css = `${ css }${ selector }{${ rules.filter( Boolean ).join(';') }}`;
+
+			const usedBreakpoints = useBreakpoints( attributes.breakpointSet );
+			// Write container width queries.
+			// Adding --query is just to make it possible to detect the query container matches (hack until 🤞 \`matchContainer\` is a thing).
+			for ( const [ query, count ] of usedBreakpoints ) {
+				css = `${ css }@container ${ baseClassname( '-i-size' ) } (${ query }) {
+					.${ baseClassname( '/liner' ) } {
+						--query: '${ query }';
+						--upto: ${ count };
+					}
+				}`;
+			}
+			// css +=
+			// 	`@container ${ baseClassname( '-i-size' ) } ( width < 900px ) {
+			// 		#block-${clientId} .${ baseClassname( '/liner' ) } {
+			// 			display: block;
+			// 		}
+			// 	}`
+			useStyleOverride( { css } );
+
+			let placehold;
+			if ( ! innards )
+				placehold = images?.length === 0
+					? 'fetchin’ fotos…'
+					: el( Placehold, { setAttributes } );
+
+			return el(Fragment, null,
+				hasImages && el( Controls, {
+					attributes,
+					setAttributes,
+					isPlacementMode,
+					dispatchPlacement
+				} ),
+				el( Inspector, {
+					attributes,
+					attributesDefinition: partialBlockType.attributes,
+					blockRef,
+					clientId,
+					setAttributes,
+				} ),
+				placePopover,
+				el( 'div', blockProps, innards
+					? el('div', { className: baseClassname( '/liner' ) }, innards)
+					: placehold ),
+			);
+		},
+		save: ( { attributes, attributes: { images, method } } ) => {
+			if ( ! images || images.length < 1 ) return null;
+
+			const styleMap = new Map();
+			const innards = images.map( ( { src, aspectRatio, style = {} }, index ) => {
+				const { gridRowEnd, gridColumnEnd, ...restStyle } = style;
+				if ( gridRowEnd || gridColumnEnd )
+					styleMap.set(
+						`:scope .${ baseClassname( '/liner' )} img:nth-of-type(${ index + 1 })`,
+						[
+							gridRowEnd && `grid-row-end:${ gridRowEnd }`,
+							gridColumnEnd && `grid-column-end:${ gridColumnEnd }`
+						]
+					);
+				return el( 'img', {
+					src,
+					style: restStyle,
+					alt: '',
+					key: index,
+					className: getAspectClass( aspectRatio ),
+				} )
+			} );
+			let css = '';
+			for ( const [ selector, rules ] of styleMap )
+				css = `${ css }${ selector }{${ rules.filter( Boolean ).join(';') }}`;
+			return el(
+				'div',
+				useBlockProps.save( {
+					className: `method-${ method }`,
+					style: getGapStyle( attributes )
+				} ),
+				el( 'div', { className: baseClassname( '/liner' ) }, innards),
+				css && el( 'style', null, css )
+			);
+		}
+	} );
+
+	/**
+	 * @param {Object} props
+	 * @param {( attrs: Partial<BlockAttributes> ) => void } props.setAttributes */
+	const Placehold = ( { setAttributes } ) => {
+		return el(
+			MediaPlaceholder,
+			/** @type {Parameters<typeof MediaPlaceholder<true>>[0]} */ ( {
+				icon,
+				// This seems to do nothing but add a className. I’d hoped it might useful
+				// as way to append images but the whole placeholder is displayed.
+				// isAppender,
+				labels: {
+					title: partialBlockType.title,
+					instructions: 'Drag and drop images, upload, or choose from your library.',
+				},
+				/**
+				 * The @types type is bunk, there’s no `id` on an uploading image.
+				 * @param {unknown} selectedImages
+				 */
+				onSelect: async ( selectedImages ) => {
+					const images = await getImageList(
+					/** @type {({url: string} & Record<string, *>)[]} selectedImages */(
+						selectedImages
+					) );
+					setAttributes( { images } );
+				},
+				accept: 'image/*',
+				allowedTypes: [ 'image' ],
+				multiple: true,
+				onError: () => {}, //onUploadError,
+				addToGallery: false,
+				// disableMediaButtons: hasUploadingImage,
+			} ),
+			el( Button, {
+				onClick: async () => {
+					if ( PEXELS_KEY ) setAttributes({ images: [] });
+					setAttributes({ images: await getImageList() });
+				},
+				children: 'Fetch dem fotos…',
+			} )
+		)
+	};
+}
 
 const mapAspects = /** @type {const} */ ( {
 	'0.60': 'narrowest',
@@ -74,223 +378,6 @@ const placingReducer = ( state, incoming ) => {
 	}
 }
 
-/** @type {typeof registerBlockType<BlockAttributes>} */(registerBlockType)(
-	blockName, {
-	...partialBlockType,
-	icon,
-
-	edit: ( { attributes, clientId, setAttributes } ) => {
-		const { images, method } = attributes;
-		const hasImages = images?.length > 0;
-
-		const [ { isPlacementMode, placing }, dispatchPlacement ] = useReducer(
-			placingReducer,
-			placingInitialState
-		);
-
-		const placePopoverRef = useRef();
-
-		let imagePlacementProps,
-		    placePopover;
-		if ( isPlacementMode ) {
-			/** @param {import('react').CSSProperties} style */
-			const setItemStyle = ( style ) => {
-				const itemData = images.at( placing );
-				if ( ! ( itemData ) ) return;
-
-				/** @type {typeof style} */
-				const nextStyle = {};
-				itemData.style ||= {};
-				const sharedKeys = new Set( /** @type {Array<keyof typeof style>} */( [
-					...Object.keys( style ),
-					...Object.keys( itemData.style )
-				] ) );
-				for ( const key of sharedKeys ) {
-					const nextValue = style[ key ];
-					// Omits keys with nullish values as a way to unset them.
-					if ( nextValue == null && key in style ) continue;
-
-					nextStyle[ key ] = nextValue ?? itemData.style[ key ];
-				}
-				images[ placing ] = { ...itemData, style: nextStyle };
-				setAttributes( { ...attributes, images: [ ...images ] } );
-			};
-			imagePlacementProps = {
-				/** @param {MouseEvent & {target: HTMLElement | null}} event */
-				onClick: ( { target } ) => {
-					const nextPlacing =
-						target?.dataset.index &&
-						! target.matches( '.is-placing' )
-							? parseInt( target.dataset.index )
-							: -1
-					dispatchPlacement( { placing: nextPlacing } )
-				},
-				...( placing !== -1 && {
-					/** @param {KeyboardEvent & {target: HTMLElement | null}} event */
-					onKeyDownCapture: ( event ) => {
-						const { key, target } = event;
-						const { defaultView } = target?.ownerDocument ?? {}
-						const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[ key ];
-						if ( ! delta || ! target || ! defaultView ) return;
-
-						event.preventDefault();
-						const crossAxis = /L|R/.test( key ) ? 'Column' : 'Row';
-						const { getComputedStyle } = defaultView;
-						const place = /** @type {const} */( `grid${ crossAxis }End` );
-						const span = /** @type {const} */( `grid${ crossAxis }Start` );
-						const img = target.getElementsByTagName('img').item( placing );
-						const imageData = images.at( placing );
-						const placeValue = imageData.style[ place ] ?? computeAutoPlacement(
-							img.parentElement, img, crossAxis
-						);
-						const spanValue = getComputedStyle( img )[ span ];
-						const min = 1 + ~~spanValue.replace( 'span ', '' );
-						/** @todo Having this hard coded makes no sense. Particularly, for the
-						 * rows which have no predictable end. */
-						const max = 13;
-						const nextPlaceValue = Math.max(
-							min,
-							Math.min( max, ~~placeValue + delta )
-						)
-						setItemStyle( { [ place ]: nextPlaceValue } );
-					}
-				} ),
-			};
-			placePopover = isPlacementMode && el(
-				PlacingPopover,
-				{
-					itemData: images[ placing ],
-					handle: placePopoverRef,
-					setItemStyle,
-				}
-			);
-		}
-
-		const blockRef = useRef();
-		const blockProps = useBlockProps( {
-			ref: blockRef,
-			className: `method-${ method }`,
-			style: getGapStyle( attributes ),
-			...imagePlacementProps
-		} );
-
-		let innards = null;
-		const styleMap = new Map();
-		if ( hasImages )
-			innards = images.map( ( { src, aspectRatio, style = {} }, index ) => {
-				const { gridRowEnd, gridColumnEnd, ...restStyle } = style;
-				if ( gridRowEnd || gridColumnEnd )
-					styleMap.set(
-						`#block-${clientId} img:nth-of-type(${ index + 1 })`,
-						[
-							gridRowEnd && `grid-row-end:${ gridRowEnd }`,
-							gridColumnEnd && `grid-column-end:${ gridColumnEnd }`
-						]
-					);
-				const isPlacing = placing === index;
-				return el( 'img', {
-					src,
-					style: restStyle,
-					alt: '',
-					key: index,
-					ref: isPlacing ? placePopoverRef.current : null,
-					className: cN(
-						// If the image is uploading aspectRatio won’t be accurate. For the
-						// sake of polish, perhaps a ref effect could be attached only in
-						// such cases and it could use the natural(Width|Height) and set this.
-						getAspectClass( aspectRatio ),
-						isPlacing && 'is-placing'
-					),
-					'data-index': index,
-				} )
-			} );
-
-		let css = '';
-		for ( const [ selector, rules ] of styleMap )
-			css = `${ css }${ selector }{${ rules.filter( Boolean ).join(';') }}`;
-
-		const usedBreakpoints = useBreakpoints( attributes.breakpointSet );
-		// Write container width queries.
-		// Adding --query is just to make it possible to detect the query container matches (hack until 🤞 \`matchContainer\` is a thing).
-		for ( const [ query, count ] of usedBreakpoints ) {
-			css = `${ css }@container ${ baseClassname( '-i-size' ) } (${ query }) {
-				.${ baseClassname( '/liner' ) } {
-					--query: '${ query }';
-					--upto: ${ count };
-				}
-			}`;
-		}
-		// css +=
-		// 	`@container ${ baseClassname( '-i-size' ) } ( width < 900px ) {
-		// 		#block-${clientId} .${ baseClassname( '/liner' ) } {
-		// 			display: block;
-		// 		}
-		// 	}`
-		useStyleOverride( { css } );
-
-		let placehold;
-		if ( ! innards )
-			placehold = images?.length === 0
-				? 'fetchin’ fotos…'
-				: el( Placehold, { setAttributes } );
-
-		return el(Fragment, null,
-			hasImages && el( Controls, {
-				attributes,
-				setAttributes,
-				isPlacementMode,
-				dispatchPlacement
-			} ),
-			el( Inspector, {
-				attributes,
-				attributesDefinition: partialBlockType.attributes,
-				blockRef,
-				clientId,
-				setAttributes,
-			} ),
-			placePopover,
-			el( 'div', blockProps, innards
-				? el('div', { className: baseClassname( '/liner' ) }, innards)
-				: placehold ),
-		);
-	},
-	save: ( { attributes, attributes: { images, method } } ) => {
-		if ( ! images || images.length < 1 ) return null;
-
-		const styleMap = new Map();
-		const innards = images.map( ( { src, aspectRatio, style = {} }, index ) => {
-			const { gridRowEnd, gridColumnEnd, ...restStyle } = style;
-			if ( gridRowEnd || gridColumnEnd )
-				styleMap.set(
-					`:scope .${ baseClassname( '/liner' )} img:nth-of-type(${ index + 1 })`,
-					[
-						gridRowEnd && `grid-row-end:${ gridRowEnd }`,
-						gridColumnEnd && `grid-column-end:${ gridColumnEnd }`
-					]
-				);
-			return el( 'img', {
-				src,
-				style: restStyle,
-				alt: '',
-				key: index,
-				className: getAspectClass( aspectRatio ),
-			} )
-		} );
-		let css = '';
-		for ( const [ selector, rules ] of styleMap )
-			css = `${ css }${ selector }{${ rules.filter( Boolean ).join(';') }}`;
-		return el(
-			'div',
-			useBlockProps.save( {
-				className: `method-${ method }`,
-				style: getGapStyle( attributes )
-			} ),
-			el( 'div', { className: baseClassname( '/liner' ) }, innards),
-			css && el( 'style', null, css )
-		);
-	}
-} );
-
 /**
  * Gets the breakpoints of a set by id or of the default set if id is falsy.
  * @param {number} [id]
@@ -309,49 +396,6 @@ const useBreakpoints = ( id ) => {
 			?.breaks;
 	}, [ id ] );
 	return breaks || [];
-}
-
-/**
- * @param {Object} props
- * @param {( attrs: Partial<BlockAttributes> ) => void } props.setAttributes */
-const Placehold = ( { setAttributes } ) => {
-	return el(
-		MediaPlaceholder,
-		/** @type {Parameters<typeof MediaPlaceholder<true>>[0]} */ ( {
-			icon,
-			// This seems to do nothing but add a className. I’d hoped it might useful
-			// as way to append images but the whole placeholder is displayed.
-			// isAppender,
-			labels: {
-				title: partialBlockType.title,
-				instructions: 'Drag and drop images, upload, or choose from your library.',
-			},
-			/**
-			 * The @types type is bunk, there’s no `id` on an uploading image.
-			 * @param {unknown} selectedImages
-			 */
-			onSelect: async ( selectedImages ) => {
-				const images = await getImageList(
-				/** @type {({url: string} & Record<string, *>)[]} selectedImages */(
-					selectedImages
-				) );
-				setAttributes( { images } );
-			},
-			accept: 'image/*',
-			allowedTypes: [ 'image' ],
-			multiple: true,
-			onError: () => {}, //onUploadError,
-			addToGallery: false,
-			// disableMediaButtons: hasUploadingImage,
-		} ),
-		el( Button, {
-			onClick: async () => {
-				if ( PEXELS_KEY ) setAttributes({ images: [] });
-				setAttributes({ images: await getImageList() });
-			},
-			children: 'Fetch dem fotos…',
-		} )
-	)
 }
 
 /**
@@ -380,13 +424,6 @@ const computeAutoPlacement = ( gridElement, gridItem, crossAxis ) => {
 const cN = ( ...names ) => names.filter( Boolean ).join( ' ' );
 
 const baseClassname = ( suffix = '' ) => `s8-arrayer${ suffix }`;
-
-addFilter(
-	'blocks.getBlockDefaultClassName',
-	's8-arrayer/set-block-custom-class-name',
-	( className, $blockName ) => 
-		blockName === $blockName ? baseClassname() : className,
-);
 
 const tiniestGif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 

@@ -34,7 +34,7 @@ export type BlockScriptModuleData = {
 		'attributes' |
 		'supports'
 	>
-	pexelsKey: string
+	pexelsKey: string | null
 	restPaths: Record<string, string>
 }
 
