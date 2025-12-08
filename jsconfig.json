@@ -3,7 +3,7 @@
 		"paths": {
 			"$types": ["./index.d.ts"],
 			"s8-arrayer-store": ["./store.js"],
-			"s8-arrayer-inspector": ["./inspector.js"]
+			"s8-arrayer-inspector": ["./inspector.jsx"]
 		},
 		"module": "nodenext", // This also makes `target` "esnext"
 		"moduleResolution": "nodenext",

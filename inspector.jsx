@@ -35,10 +35,13 @@ const { createElement: el, Fragment, useImperativeHandle, useRef, useState } = w
 import { check, closeSmall, create, desktop, moreVertical, moveTo, pencil, replace, trash } from '@wordpress/icons';
 import { store } from 's8-arrayer-store';
 import styles from './editor.module.css';
+import { PanelBody } from '@wordpress/components';
+import { RadioControl } from '@wordpress/components';
 
 const gapLabel = 'Gap';
 const gapSides = [ 'vertical', 'horizontal' ];
 
+// biome-ignore format: my brain likes it this way.
 const biaxial = [
 	[ 0, 0, 6, 8 ], [ 7, 0, 11, 6 ],
 	[ 0, 9, 6, 6 ], [ 7, 7,  6, 9 ], [ 14,  7, 6, 4 ],
@@ -275,7 +278,62 @@ export const Inspector = ( {
 		el(
 			InspectorControls,
 			{ group: 'advanced' },
-			el( BreakpointSetsManager, { attributes, blockRef } ) )
+			el( BreakpointSetsManager, { attributes, blockRef } )
+		),
+		el( InspectorControls, null, el(ResponsivePanel, { attributes, setAttributes }) ),
+	);
+}
+
+const ResponsivePanel = ( { attributes, setAttributes }) => {
+	const [records, defaultBreakpointSet ] = useSelect( $ => {
+		const { getEntityRecords } = $( coreDataStore );
+		const { getEditingBreakpointSetId, getDefaultBreakpointSetId } = $( store );
+		return [ getEntityRecords( ...entityArgs ), getDefaultBreakpointSetId() ];
+	}, [] );
+	// Generate the control options from the breakpoint sets. The bulk of this is just to
+	// produce descriptions that show the set’s range of slots and queries.
+	const options = records.map( ( { breaks, id, label } ) => {
+		const [ firstBreak, ...restBreaks ] = breaks;
+		let [minQuery, minSlot] = firstBreak;
+		[ minQuery ] = minQuery.match(/\d+.+/);
+		let minQueryQuantity = parseFloat( minQuery );
+		let maxQuery = minQuery,
+		    maxSlot = minSlot,
+		    maxQueryQuantity = minQueryQuantity;
+		for ( const [query, slot] of restBreaks ) {
+			const [ queryMeasure ] = query.match(/\d+.+/);
+			const queryQuantity = parseFloat( queryMeasure );
+			if ( queryQuantity < minQueryQuantity ) {
+				minQuery = queryMeasure;
+				minQueryQuantity = queryQuantity;
+			}
+			if ( queryQuantity > maxQueryQuantity ) {
+				maxQuery = queryMeasure;
+				maxQueryQuantity = queryQuantity;
+			}
+			minSlot = Math.min( minSlot, slot );
+			maxSlot = Math.max( maxSlot, slot );
+		}
+		return {
+			description: breaks.length > 1
+				? `${ minSlot }–${ maxSlot } slots / ${ minQuery }–${ maxQuery }`
+				: `${ minSlot } slots / ${ minQuery }`,
+			label,
+			value: id
+		}
+	})
+	return (
+		<PanelBody title="Responsive">
+			<RadioControl
+				label="Breakpoint set"
+				help="Control the horizontal adjacency of items in response to the container width."
+				options={ options }
+				onChange={( value ) => {
+					setAttributes( { breakpointSet: parseInt( value ) })
+				}}
+				selected={ attributes.breakpointSet || defaultBreakpointSet }
+			/>
+		</PanelBody>
 	);
 }
 
