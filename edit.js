@@ -10,7 +10,7 @@ import { store } from 's8-arrayer-store';
 import { baseClassname, cN, getAspectClass, getGapStyle } from './block.js';
 import icon from './icon.jsx';
 
-/** @import {BlockEditProps} from "@wordpress/block-editor" */
+/** @import {BlockEditProps} from "@wordpress/blocks" */
 /** @import {BlockAttributes, BlockScriptModuleData} from "$types" */
 
 let partialBlockType;
