@@ -8,7 +8,6 @@ const {
 	Button,
 	Disabled,
 	DropdownMenu,
-	__experimentalHStack: HStack,
 	Icon,
 	__experimentalInputControl: InputControl,
 	__experimentalItem: Item,
@@ -29,14 +28,13 @@ const {
 } = window.wp.components;
 const { useMergeRefs, useRefEffect } = window.wp.compose;
 const { store: coreDataStore } = window.wp.coreData;
-const { dispatch, useDispatch, useSelect } = window.wp.data;
 const { createElement: el, Fragment, useImperativeHandle, useRef, useState } = window.wp.element;
 
+import { __experimentalHStack as HStack, PanelBody, RadioControl } from '@wordpress/components';
+import { dispatch, select, useDispatch, useSelect } from '@wordpress/data';
 import { check, closeSmall, create, desktop, moreVertical, moveTo, pencil, replace, trash } from '@wordpress/icons';
 import { store } from 's8-arrayer-store';
 import styles from './editor.module.css';
-import { PanelBody } from '@wordpress/components';
-import { RadioControl } from '@wordpress/components';
 
 const gapLabel = 'Gap';
 const gapSides = [ 'vertical', 'horizontal' ];
@@ -285,11 +283,22 @@ export const Inspector = ( {
 }
 
 const ResponsivePanel = ( { attributes, setAttributes }) => {
-	const [records, defaultBreakpointSet ] = useSelect( $ => {
+	// This records are the edited ones and they prolly should be.
+	const [records, defaultId ] = useSelect( $ => {
 		const { getEntityRecords } = $( coreDataStore );
-		const { getEditingBreakpointSetId, getDefaultBreakpointSetId } = $( store );
+		const { getDefaultBreakpointSetId } = $( store );
 		return [ getEntityRecords( ...entityArgs ), getDefaultBreakpointSetId() ];
 	}, [] );
+
+	const effectRadioClassnameForDefault = useRefEffect( /** @param {HTMLElement} node */( node ) => {
+		const defaultValue = select( store ).getDefaultBreakpointSetId();
+		const input = node.querySelector(`input[value='${defaultValue}']`);
+		if ( input ) {
+			input.classList.add( styles.breakpointSetRadio__defaultOption );
+			return () =>
+				input.classList.remove( styles.breakpointSetRadio__defaultOption );
+		}
+	}, [ defaultId ] );
 	// Generate the control options from the breakpoint sets. The bulk of this is just to
 	// produce descriptions that show the set’s range of slots and queries.
 	const options = records.map( ( { breaks, id, label } ) => {
@@ -316,23 +325,40 @@ const ResponsivePanel = ( { attributes, setAttributes }) => {
 		}
 		return {
 			description: breaks.length > 1
-				? `${ minSlot }–${ maxSlot } slots / ${ minQuery }–${ maxQuery }`
-				: `${ minSlot } slots / ${ minQuery }`,
+				? `${ minSlot }–${ maxSlot } adjacent / ${ minQuery }–${ maxQuery }`
+				: `${ minSlot } adjacent / ${ minQuery }`,
 			label,
 			value: id
 		}
 	})
 	return (
 		<PanelBody title="Responsive">
-			<RadioControl
-				label="Breakpoint set"
-				help="Control the horizontal adjacency of items in response to the container width."
-				options={ options }
-				onChange={( value ) => {
-					setAttributes( { breakpointSet: parseInt( value ) })
-				}}
-				selected={ attributes.breakpointSet || defaultBreakpointSet }
-			/>
+			<div ref={ effectRadioClassnameForDefault }>
+				<HStack className={ styles.breakpointSetRadioHeader }>
+					<BaseControl.VisualLabel>Breakpoint set</BaseControl.VisualLabel>
+					<Button
+						onClick={ () => setAttributes({ breakpointSet: undefined }) }
+						accessibleWhenDisabled
+						disabled={ ! attributes.breakpointSet }
+						size="small"
+						label="Use the default"
+						showTooltip
+					>
+						Unset
+					</Button>
+				</HStack>
+				<RadioControl
+					className={ styles.breakpointSetRadio }
+					label="Breakpoint set"
+					help="Control the horizontal adjacency of items in response to the container width."
+					options={ options }
+					onChange={( value ) => {
+						setAttributes( { breakpointSet: parseInt( value ) })
+					}}
+					selected={ attributes.breakpointSet }
+					hideLabelFromVision
+				/>
+			</div>
 		</PanelBody>
 	);
 }

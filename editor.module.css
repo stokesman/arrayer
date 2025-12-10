@@ -76,6 +76,24 @@
 	}
 }
 
+/* UI: Breakpoint Set Picker */
+.breakpointSetRadioHeader  {
+	margin-block-end: 8px;
+
+	> [class] {
+		margin-block-end: 0;
+	}
+}
+.breakpointSetRadio__defaultOption:indeterminate::before {
+	content: '';
+	background: currentColor;
+	width: 4px;
+	height: 4px;
+	border-radius: 4px;
+	margin: auto;
+	opacity: .55;
+}
+
 /* UI: Breakpointer | Breaker */
 
 .breakpointer__header {
