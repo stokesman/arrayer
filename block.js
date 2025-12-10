@@ -1,13 +1,15 @@
+import { getSpacingPresetCssVar, useBlockProps } from '@wordpress/block-editor';
 import { dispatch } from '@wordpress/data';
+import { createRoot, createElement as el } from '@wordpress/element';
 import { store as noticesStore } from '@wordpress/notices';
 import copyTextToClipboard from 'copy-text-to-clipboard';
 import { initialize as readyStore } from 's8-arrayer-store';
-import icon from './icon.jsx';
 import initializeEdit from './edit.js';
+import icon from './icon.jsx';
+import BreakpointStyler from './breakpoint-styler.js';
 
 const { registerBlockType } = window.wp.blocks;
-const { getSpacingPresetCssVar, useBlockProps } = window.wp.blockEditor;
-const { createElement: el } = window.wp.element;
+
 const { addFilter } = window.wp.hooks;
 
 /** @import {BlockAttributes, BlockScriptModuleData} from "$types" */
@@ -116,6 +118,11 @@ if ( data ) {
 			);
 		}
 	} );
+
+	// Renders the BreakpointStyler to its own root.
+	const rootElement = document.createElement('u');
+	const root = createRoot( rootElement );
+	root.render( el( BreakpointStyler, { blockName } ) );
 }
 
 const mapAspects = /** @type {const} */ ( {
@@ -141,10 +148,38 @@ export const getAspectClass = ratio => {
 	return mapAspects[ key ];
 };
 
-/** @param {unknown[]} names */
+/**
+ * Poor man’s classname joiner.
+ *
+ * @param {unknown[]} names
+ */
 export const cN = ( ...names ) => names.filter( Boolean ).join( ' ' );
 
+/**
+ * @param {unknown} value
+ * @return {value is string}
+ */
+const isNonEmptyString = ( value ) => {
+    return typeof value === 'string' && value !== '';
+}
+
+/**
+ * Joins names into a classname selector.
+ *
+ * @param {unknown[]} names
+ */
+export const cS = ( ...names ) => {
+	return `.${ names.filter( isNonEmptyString ).map( CSS.escape ).join( '.' ) }`
+};
+
 export const baseClassname = ( suffix = '' ) => `s8-arrayer${ suffix }`;
+
+/**
+ * @param {string} base
+ * @param {number} setId
+ */
+export const getBreakpointSetModifierClassName = ( base, setId ) =>
+	`${ base }$breakpointset-${ setId }`;
 
 
 /** @param {BlockAttributes} attributes */

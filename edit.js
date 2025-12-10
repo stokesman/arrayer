@@ -3,11 +3,11 @@ import { MediaPlaceholder, useBlockProps, useStyleOverride } from '@wordpress/bl
 import { Button } from '@wordpress/components';
 import { store as coreDataStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
-import { createElement as el, Fragment, useReducer, useRef } from '@wordpress/element'
+import { createElement as el, Fragment, useInsertionEffect, useReducer, useRef } from '@wordpress/element'
 // Internal
 import { Controls, Inspector, PlacingPopover } from 's8-arrayer-inspector';
 import { store } from 's8-arrayer-store';
-import { baseClassname, cN, getAspectClass, getGapStyle } from './block.js';
+import { baseClassname, cN, cS, getAspectClass, getBreakpointSetModifierClassName, getGapStyle } from './block.js';
 import icon from './icon.jsx';
 
 /** @import {BlockEditProps} from "@wordpress/blocks" */
@@ -26,7 +26,7 @@ export default ( data ) => {
  * @param {BlockEditProps<BlockAttributes>} props 
  */
 const Edit = ( { attributes, clientId, setAttributes } ) => {
-	const { images, method } = attributes;
+	const { images, method, breakpointSet } = attributes;
 	const hasImages = images?.length > 0;
 
 	const [ { isPlacementMode, placing }, dispatchPlacement ] = useReducer(
@@ -154,24 +154,6 @@ const Edit = ( { attributes, clientId, setAttributes } ) => {
 	let css = '';
 	for ( const [ selector, rules ] of styleMap )
 		css = `${ css }${ selector }{${ rules.filter( Boolean ).join(';') }}`;
-
-	const usedBreakpoints = useBreakpoints( attributes.breakpointSet );
-	// Write container width queries.
-	// Adding --query is just to make it possible to detect the query container matches (hack until 🤞 \`matchContainer\` is a thing).
-	for ( const [ query, count ] of usedBreakpoints ) {
-		css = `${ css }@container ${ baseClassname( '-i-size' ) } (${ query }) {
-			.${ baseClassname( '/liner' ) } {
-				--query: '${ query }';
-				--upto: ${ count };
-			}
-		}`;
-	}
-	// css +=
-	// 	`@container ${ baseClassname( '-i-size' ) } ( width < 900px ) {
-	// 		#block-${clientId} .${ baseClassname( '/liner' ) } {
-	// 			display: block;
-	// 		}
-	// 	}`
 	useStyleOverride( { css } );
 
 	let placehold;
@@ -179,6 +161,8 @@ const Edit = ( { attributes, clientId, setAttributes } ) => {
 		placehold = images?.length === 0
 			? 'fetchin’ fotos…'
 			: el( Placehold, { setAttributes } );
+
+	const linerClassname = baseClassname( '/liner' );
 
 	return el(Fragment, null,
 		hasImages && el( Controls, {
@@ -196,7 +180,12 @@ const Edit = ( { attributes, clientId, setAttributes } ) => {
 		} ),
 		placePopover,
 		el( 'div', blockProps, innards
-			? el('div', { className: baseClassname( '/liner' ) }, innards)
+			? el('div', {
+				className: cN(
+					linerClassname,
+					getBreakpointSetModifierClassName( linerClassname, breakpointSet )
+				)
+			}, innards)
 			: placehold ),
 	);
 }
@@ -253,26 +242,6 @@ const Placehold = ( { setAttributes } ) => {
 		} )
 	)
 };
-
-/**
- * Gets the breakpoints of a set by id or of the default set if id is falsy.
- * @param {number} [id]
- */
-const useBreakpoints = ( id ) => {
-	const entityArgs = [ 'arrayer-breakpoint-set', 'breakpointSet' ];
-	const breaks = useSelect( $ => {
-		if ( ! id ) {
-			const records = $( coreDataStore ).getEntityRecords( ...entityArgs );
-			const defaultId = $( store ).getDefaultBreakpointSetId();
-			id = records?.find( set => set.id === defaultId )?.id;
-			if ( ! id ) return [];
-		}
-		return $( coreDataStore )
-			.getEditedEntityRecord( ...entityArgs, id )
-			?.breaks;
-	}, [ id ] );
-	return breaks || [];
-}
 
 /**
  * Computes the `grid-row-end` or `grid-column-end` value of an auto-placed grid item.
