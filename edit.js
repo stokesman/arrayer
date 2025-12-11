@@ -1,9 +1,8 @@
 // External
 import { MediaPlaceholder, useBlockProps, useStyleOverride } from '@wordpress/block-editor';
 import { Button } from '@wordpress/components';
-import { store as coreDataStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
-import { createElement as el, Fragment, useInsertionEffect, useReducer, useRef } from '@wordpress/element'
+import { createElement as el, Fragment, useReducer, useRef } from '@wordpress/element'
 // Internal
 import { Controls, Inspector, PlacingPopover } from 's8-arrayer-inspector';
 import { store } from 's8-arrayer-store';
@@ -163,6 +162,12 @@ const Edit = ( { attributes, clientId, setAttributes } ) => {
 			: el( Placehold, { setAttributes } );
 
 	const linerClassname = baseClassname( '/liner' );
+	const defaultBreakpointSetId =
+		useSelect( $ => $( store ).getDefaultBreakpointSetId(), [] );
+	const linerClassnameModifier = getBreakpointSetModifierClassName(
+		linerClassname,
+		breakpointSet ?? defaultBreakpointSetId
+	);
 
 	return el(Fragment, null,
 		hasImages && el( Controls, {
@@ -181,10 +186,7 @@ const Edit = ( { attributes, clientId, setAttributes } ) => {
 		placePopover,
 		el( 'div', blockProps, innards
 			? el('div', {
-				className: cN(
-					linerClassname,
-					getBreakpointSetModifierClassName( linerClassname, breakpointSet )
-				)
+				className: cN( linerClassname, linerClassnameModifier )
 			}, innards)
 			: placehold ),
 	);

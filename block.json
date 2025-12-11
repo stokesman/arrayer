@@ -39,5 +39,6 @@
 		}
 	},
 	"style": "file:build/view.css",
-	"editorStyle": "file:build/block.css"
+	"editorStyle": "file:build/block.css",
+	"render": "file:./render.php"
 }

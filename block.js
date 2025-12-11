@@ -113,6 +113,7 @@ if ( data ) {
 					className: `method-${ method }`,
 					style: getGapStyle( attributes )
 				} ),
+				// Dynamic rendering adds the breakpoint set modifier classname.
 				el( 'div', { className: baseClassname( '/liner' ) }, innards),
 				css && el( 'style', null, css )
 			);
@@ -179,7 +180,7 @@ export const baseClassname = ( suffix = '' ) => `s8-arrayer${ suffix }`;
  * @param {number} setId
  */
 export const getBreakpointSetModifierClassName = ( base, setId ) =>
-	`${ base }$breakpointset-${ setId }`;
+	setId ? `${ base }$breakpointset-${ setId }` : '';
 
 
 /** @param {BlockAttributes} attributes */
