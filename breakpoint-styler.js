@@ -5,9 +5,8 @@ import { store } from 's8-arrayer-store';
 import { baseClassname, cS, getBreakpointSetModifierClassName } from './block.js';
 
 /**
- * Renderless component responsible writing styles for any used breakpoint sets.
- * This serves for sharing the styles across Arrayer blocks instead of each one
- * writing its own.
+ * Renders nothing and writes styles for any used breakpoint sets. This serves
+ * to share the styles across Arrayer blocks instead of each writing their own.
  *
  * @param {Object} props
  * @param {string} props.blockName
