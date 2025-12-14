@@ -22,7 +22,6 @@ const {
 	__experimentalText: Text,
 	ToggleControl,
 	ToolbarButton,
-	ToolbarDropdownMenu,
 	__experimentalToolsPanelItem: ToolsPanelItem,
 	__experimentalUnitControl: UnitControl,
 } = window.wp.components;
@@ -30,11 +29,14 @@ const { useMergeRefs, useRefEffect } = window.wp.compose;
 const { store: coreDataStore } = window.wp.coreData;
 const { createElement: el, Fragment, useImperativeHandle, useRef, useState } = window.wp.element;
 
-import { __experimentalHStack as HStack, PanelBody, RadioControl } from '@wordpress/components';
+import { useSettings } from '@wordpress/block-editor';
+import { __experimentalHStack as HStack, MenuGroup, PanelBody, RadioControl, ToolbarDropdownMenu } from '@wordpress/components';
 import { dispatch, select, useDispatch, useSelect } from '@wordpress/data';
-import { check, closeSmall, create, desktop, moreVertical, moveTo, pencil, replace, trash } from '@wordpress/icons';
+import { check, closeSmall, create, customLink, desktop, fullscreen, image, link, linkOff, moreVertical, moveTo, pencil, replace, trash } from '@wordpress/icons';
 import { store } from 's8-arrayer-store';
+import { cN } from './block.js';
 import styles from './editor.module.css';
+import { __, _x } from './i18n.js';
 
 const gapLabel = 'Gap';
 const gapSides = [ 'vertical', 'horizontal' ];
@@ -184,7 +186,7 @@ export const Controls = ( {
 	return el( Fragment, null,
 		el(
 			BlockControls,
-			{ group: 'inline' },
+			{ group: 'block' },
 			el( ToolbarButton, {
 				icon: methodIcons[ attributes.method ],
 				label: `Method: ${ attributes.method }`,
@@ -194,6 +196,7 @@ export const Controls = ( {
 						: 'biaxial'
 				} ),
 			} ),
+			el( Link, { attributes, setAttributes } ),
 			el( ToolbarButton, {
 				icon: replace,
 				label: 'First to last',
@@ -214,6 +217,85 @@ export const Controls = ( {
 		)
 	)
 }
+
+const LINK_DESTINATION_NONE = 'none';
+const LINK_DESTINATION_MEDIA = 'media';
+const LINK_DESTINATION_LIGHTBOX = 'lightbox';
+const LINK_DESTINATION_ATTACHMENT = 'attachment';
+
+const LINK_OPTIONS = [
+	{
+		icon: customLink,
+		label: __( 'Link images to attachment pages' ),
+		value: LINK_DESTINATION_ATTACHMENT,
+	},
+	{
+		icon: image,
+		label: __( 'Link images to media files' ),
+		value: LINK_DESTINATION_MEDIA,
+	},
+	{
+		icon: fullscreen,
+		label: __( 'Enlarge on click' ),
+		value: LINK_DESTINATION_LIGHTBOX,
+		infoText: __( 'Scale images with a lightbox effect' ),
+	},
+	{
+		icon: linkOff,
+		label: _x( 'None', 'Media item link option' ),
+		value: LINK_DESTINATION_NONE,
+	},
+];
+
+const Link = ( { attributes, setAttributes }) => {
+	// Use the core/image setting for lightbox which is funny because the block
+	// doesn’t render image blocks. Dunno, if this is problematic though.
+	const [ lightboxSetting ] = useSettings( 'blocks.core/image.lightbox' );
+	console.log('Link', {lightboxSetting})
+
+	const optionList = ! lightboxSetting?.allowEditing
+		? LINK_OPTIONS.filter( o => o.value !== LINK_DESTINATION_LIGHTBOX )
+		: LINK_OPTIONS;
+
+	/** @type {Parameters<typeof ToolbarDropdownMenu>[0]['children']} */
+	const menuRender = ( { onClose } ) => {
+		const options = [];
+		for (const option of optionList ) {
+			const isOptionSelected =
+				attributes.linkTo === option.value;
+			options.push(
+				<MenuItem
+					key={ option.value }
+					isSelected={ isOptionSelected }
+					className={ cN(
+						'components-dropdown-menu__menu-item',
+						isOptionSelected && 'is-active'
+					) }
+					iconPosition="left"
+					icon={ option.icon }
+					onClick={ () => {
+						const { value: linkTo } = option;
+						setAttributes( { linkTo } );
+						onClose();
+					} }
+					role="menuitemradio"
+					info={ option.infoText }
+				>
+					{ option.label }
+				</MenuItem>
+			);
+		}
+		return <MenuGroup>{ options }</MenuGroup>
+	};
+	return (
+		<ToolbarDropdownMenu
+			icon={ link }
+			label={ __( 'Link' ) }
+		>
+			{ menuRender }
+		</ToolbarDropdownMenu>
+	);
+};
 
 export const Inspector = ( {
 	attributes,

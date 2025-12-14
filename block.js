@@ -1,4 +1,4 @@
-import { getSpacingPresetCssVar, useBlockProps } from '@wordpress/block-editor';
+import { getSpacingPresetCssVar } from '@wordpress/block-editor';
 import { dispatch } from '@wordpress/data';
 import { createRoot, createElement as el } from '@wordpress/element';
 import { store as noticesStore } from '@wordpress/notices';
@@ -82,42 +82,6 @@ if ( data ) {
 		...partialBlockType,
 		icon,
 		edit,
-		save: ( { attributes, attributes: { images, method } } ) => {
-			if ( ! images || images.length < 1 ) return null;
-
-			const styleMap = new Map();
-			const innards = images.map( ( { src, aspectRatio, style = {} }, index ) => {
-				const { gridRowEnd, gridColumnEnd, ...restStyle } = style;
-				if ( gridRowEnd || gridColumnEnd )
-					styleMap.set(
-						`:scope .${ baseClassname( '/liner' )} img:nth-of-type(${ index + 1 })`,
-						[
-							gridRowEnd && `grid-row-end:${ gridRowEnd }`,
-							gridColumnEnd && `grid-column-end:${ gridColumnEnd }`
-						]
-					);
-				return el( 'img', {
-					src,
-					style: restStyle,
-					alt: '',
-					key: index,
-					className: getAspectClass( aspectRatio ),
-				} )
-			} );
-			let css = '';
-			for ( const [ selector, rules ] of styleMap )
-				css = `${ css }${ selector }{${ rules.filter( Boolean ).join(';') }}`;
-			return el(
-				'div',
-				useBlockProps.save( {
-					className: `method-${ method }`,
-					style: getGapStyle( attributes )
-				} ),
-				// Dynamic rendering adds the breakpoint set modifier classname.
-				el( 'div', { className: baseClassname( '/liner' ) }, innards),
-				css && el( 'style', null, css )
-			);
-		}
 	} );
 
 	// Renders the BreakpointStyler to its own root.
@@ -133,20 +97,18 @@ const mapAspects = /** @type {const} */ ( {
 	'1.42': 'wide',
 	'1.55': 'widest',
 } );
-const [ narrowest, narrow, square, wide, widest ] = Object.keys( mapAspects ).map( parseFloat );
+
+const [ narrowest, narrow, square, wide, widest ] =
+	/** @type{(keyof typeof mapAspects)[]} */(Object.keys( mapAspects ));
+
 /** @param {number} ratio */
 export const getAspectClass = ratio => {
-	const doit = () => {
-		if ( Math.min( narrowest, ratio ) === ratio ) return narrowest;
-		if ( Math.min( narrow, ratio ) === ratio ) return narrow;
-		if ( Math.max( widest, ratio ) === ratio ) return widest;
-		if ( Math.max( wide, ratio ) === ratio ) return wide;
-		return square;
-	}
-	const value = doit();
-	const key = value.toPrecision( value < 1 ? 2 : 3 );
-	// console.log(mapAspects[ key ], ' - ', {ratio, key})
-	return mapAspects[ key ];
+	let key;
+	if ( Math.min( parseFloat(narrowest), ratio ) === ratio ) key = narrowest;
+	if ( Math.min( parseFloat(narrow), ratio ) === ratio ) key = narrow;
+	if ( Math.max( parseFloat(widest), ratio ) === ratio ) key = widest;
+	if ( Math.max( parseFloat(wide), ratio ) === ratio ) key = wide;
+	return mapAspects[ key || square ];
 };
 
 /**

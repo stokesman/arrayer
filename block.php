@@ -75,6 +75,36 @@ add_filter(
 	}
 );
 
+add_action( 'wp_head', __NAMESPACE__ . '\enqueue_generated_style' );
+function enqueue_generated_style() {
+	$filter_safe_style_css = fn( $safe_list ) => [ ...$safe_list, 'display' ];
+	add_filter('safe_style_css', $filter_safe_style_css);
+
+	// Fetch compiled rules from context store.
+	$stylesheet = wp_style_engine_get_stylesheet_from_context(
+		's8-arrayer-block'/*,
+		// Optimize seems unnecessary for deduplication, though docs say it’s false by default…
+		[ 'optimize' => true ]*/
+	);
+
+	remove_filter('save_style_css', $filter_safe_style_css);
+
+	$view_style_handle = generate_block_asset_handle( 's8/arrayer', 'style' ) . '-generated';
+	if ( ! empty( $stylesheet ) ) {
+	    wp_register_style( $view_style_handle, false );
+	    wp_add_inline_style( $view_style_handle, $stylesheet );
+	    wp_enqueue_style( $view_style_handle );
+	}
+}
+
+function cls( $suffix ) {
+	return "s8-arrayer$suffix";
+}
+
+function cN( ...$names ) {
+	return implode( ' ', array_filter( $names, fn( $name ) => ! empty( $name ) ) );
+}
+
 const liner_classname_base = 's8-arrayer/liner';
 // These are duplicated in the editor (breakpoint-styler.js) and it’d probably
 // be worth sharing this out through the script module data above.
@@ -107,11 +137,11 @@ function generate_breakpoint_set_style( $block_attributes ): string {
 	foreach ($sets as [ 'id' => $id, 'breaks' => $breaks ]) {
 		if ( $id !== $used_breapoint_set ) continue;
 		$liner_classname_breakpoint_set_modifier =
-			    liner_classname_base
-			  . "\$breakpointset-$id";
+			  liner_classname_base
+			. "\$breakpointset-$id";
 		$selector =
-			    '.' . escapeCSS( liner_classname_base )
-			  . '.' . escapeCSS( $liner_classname_breakpoint_set_modifier );
+			  '.' . escapeCSS( liner_classname_base )
+			. '.' . escapeCSS( $liner_classname_breakpoint_set_modifier );
 		foreach ($breaks as [ $query, $upto ]) {
 			$styles[] = [
 				'rules_group'  => "@container s8-arrayer-i-size ($query)",
@@ -132,24 +162,202 @@ function generate_breakpoint_set_style( $block_attributes ): string {
 	return $liner_classname_breakpoint_set_modifier;
 }
 
-add_action( 'wp_head', __NAMESPACE__ . '\enqueue_generated_style' );
-function enqueue_generated_style() {
-	$filter_safe_style_css = fn( $safe_list ) => [ ...$safe_list, 'display' ];
-	add_filter('safe_style_css', $filter_safe_style_css);
+/**
+ * Generates a unique id.
+ */
+function get_id() {
+	static $render_count = 0;
+	$id = "s8-arrayer-$render_count";
+	$render_count++;
+	return $id;
+}
 
-	// Fetch compiled rules from context store.
-	$stylesheet = wp_style_engine_get_stylesheet_from_context(
-		's8-arrayer-block'/*,
-		// Optimize seems unnecessary for deduplication, though docs say it’s false by default…
-		[ 'optimize' => true ]*/
-	);
+/**
+ * @param array<string, string|numeric> $list
+ */
+function stringify_css_declarations( $list ) {
+	$compiled_style = '';
+	foreach( $list as $p => $v ) $compiled_style .= "$p:$v;";
+	return $compiled_style;
+}
 
-	remove_filter('save_style_css', $filter_safe_style_css);
+enum LinkAttributeValue: string {
+	case None = 'none';
+	case Attachment = 'attachment';
+	case Media = 'media';
+	case Lightbox = 'lightbox';
 
-	$view_style_handle = generate_block_asset_handle( 's8/arrayer', 'style' ) . '-generated';
-	if ( ! empty( $stylesheet ) ) {
-	    wp_register_style( $view_style_handle, false );
-	    wp_add_inline_style( $view_style_handle, $stylesheet );
-	    wp_enqueue_style( $view_style_handle );
+	/**
+	 * @return callable(ItemRenderArgs, int, int):Array{string,string}|string
+	 */
+	public function get_item_renderer() {
+		return match ($this) {
+			self::Lightbox                => 'S8\WP\ArrayerBlock\item_with_lightbox',
+			self::Media, self::Attachment => 'S8\WP\ArrayerBlock\item_linked',
+			default                       => 'S8\WP\ArrayerBlock\item_plain',
+		};
 	}
 }
+
+/** @phpstan-type CSSDeclarations array<string, string|numeric> */
+
+/**
+ * @phpstan-type ArrayerItem array{
+ *     src: string,
+ *     aspectRatio: float,
+ *     style?: CSSDeclarations,
+ *     link?: string,
+ * }
+ */
+
+/**
+ * @phpstan-type Attributes array{
+ *     anchor?: string,
+ *     breakpointSet?: int,
+ *     gap: array{ usePadding:boolean, values: array{string|null, string|null }},
+ *     images?: list<ArrayerItem>,
+ *     linkTo: 'none'|'attachment'|'media'|'lightbox',
+ *     method: 'biaxial'|'columnar',
+ *     style?: array<string, array>,
+ * }
+ */
+
+/**
+ * @phpstan-type ItemRenderArgs array{
+ *     aspect_class: string,
+ *     declarations: CSSDeclarations,
+ *     link?: string,
+ *     src: string,
+ * }
+ */
+
+/**
+ * @param ItemRenderArgs $args
+ * @param int $index
+ * @param int $block_id
+ * @return array{string,string}
+ */
+function item_with_lightbox($args, $index, $block_id) {
+	['aspect_class' => $aspect_class, 'declarations' => $declarations, 'src' => $src] = $args;
+	$id = "$block_id-$index";
+	$open_btn_class = cN($aspect_class, cls('LB_open'));
+	$dialog_class = cls('LB');
+	$close_btn_class = cls('LB_close');
+	$content_class = cls('LB_content');
+	// Pull background out to apply as a CSS variable. This four-step process
+	// is probably overkill compared to having $args['style'] be already
+	// stringified and just doing string replacement.
+	$declarations += [ 'background' => '' ];
+	[ 'background' => $background ] = $declarations;
+	$declarations = array_diff_key($declarations, [ 'background' => true ]);
+	$style = "--gc:$background" . stringify_css_declarations( $declarations );
+	return [
+		<<<HTML
+		<button aria-label="Enlarge" class="$open_btn_class" command="show-modal" commandfor="$id" style="$style">
+			<img src="$src">
+		</button>
+		HTML,
+		<<<HTML
+		<dialog id="$id" class="$dialog_class" style="$style">
+			<button class="$close_btn_class" autofocus command="close" commandfor="$id">Close</button>
+			<img class="$content_class" src="$src">
+		</dialog>
+		HTML,
+	];
+}
+
+/**
+ * @param ItemRenderArgs $args
+ * @param int $index
+ * @param int $block_id
+ * @return string
+ */
+function item_linked($args, $index, $block_id) {
+	// Just in case the image doesn’t have a link, which applies for
+	// dev/testing images (from pexels or the dummies).
+	$args += ['link' => ''];
+	// TODO: It seems the link wouldn’t be the same for attachment and media but some
+	// images don’t seem to have attachment pages anyway…
+	['aspect_class' => $aspect_class, 'declarations' => $declarations, 'src' => $src, 'link' => $link] = $args;
+	$style = stringify_css_declarations($declarations);
+	return <<<HTML
+	<a class="$aspect_class" href="$link" style="$style">
+		<img src="$src">
+	</a>
+	HTML;
+}
+
+/**
+ * @param ItemRenderArgs $args
+ * @param int $index
+ * @param int $block_id
+ * @return string
+ */
+function item_plain($args, $index, $block_id) {
+	['aspect_class' => $aspect_class, 'declarations' => $declarations, 'src' => $src] = $args;
+	$style = stringify_css_declarations($declarations);
+	return <<<HTML
+	<img src="$src" class="$aspect_class" style="$style">
+	HTML;
+}
+
+/**
+ * @param Attributes $attributes
+ */
+function get_gap_style( $attributes ): string {
+	$attributes += [ 'style' => [] ];
+	[ 'gap' => $gap, 'style' => $style ] = $attributes;
+	$gapValues = array_map(
+		fn( $v ) => $v === '0' ? '0px' : $v,
+		$gap['usePadding']
+			? [
+				$style['spacing']['padding']['top'] ?? '',
+				$style['spacing']['padding']['left'] ?? '',
+			  ]
+			: $gap['values']
+	);
+	[ $row, $column ] = $gapValues;
+	$gap_css = '';
+	if ( $row || $column ) {
+		// Convert potential presets to CSS variables by hackishly telling the style engine
+		// they are for the spacing->padding.
+		$faux_gap_styles = wp_style_engine_get_styles(
+			[ 'spacing' => [ 'padding' => [ 'top' => $row, 'left' => $column ] ] ]
+		);
+		['padding-top' => $_row, 'padding-left' => $_column ] =
+			$faux_gap_styles['declarations'] ?? [ 'padding-top' => '', 'padding-left' => '' ];
+		// TODO: prolly want to return these for combining into the styles that are generated
+		// in generate_breakpoint_set_style and write them out in a single call to
+		// wp_style_engine_get_stylesheet_from_css_rules.
+		$gap_styles = [ '--row-gap' => $_row, '--column-gap' => $_column ];
+		$gap_css = stringify_css_declarations($gap_styles);
+	}
+	return $gap_css;
+}
+
+const aspect_options = [
+	'0.60' => 'narrowest',
+	'0.70' => 'narrow',
+	'1.00' => 'square',
+	'1.42' => 'wide',
+	'1.55' => 'widest',
+];
+
+/** @param float $ratio */
+function get_aspect_class( $ratio ) {
+	[
+		$narrowest,
+		$narrow,
+		$square,
+		$wide,
+		$widest,
+	] = array_keys( aspect_options );
+	$key = match ( $ratio ) {
+		min( $narrowest, $ratio ) => $narrowest,
+		min( $narrow, $ratio ) => $narrow,
+		max( $widest, $ratio ) => $widest,
+		max( $wide, $ratio ) => $wide,
+		default => $square,
+	};
+	return aspect_options[$key];
+};

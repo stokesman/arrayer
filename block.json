@@ -6,6 +6,9 @@
 	"description": "Array images in masonry-like splendor.",
 	"category": "media",
 	"attributes": {
+		"anchor": {
+			"type": "string"
+		},
 		"gap": {
 			"type": "object",
 			"default": {
@@ -23,11 +26,16 @@
 		},
 		"breakpointSet": {
 			"type": "integer"
+		},
+		"linkTo": {
+			"type": "string",
+			"default": "none"
 		}
 	},
 	"textdomain": "s8",
 	"supports": {
 		"align": true,
+		"anchor": true,
 		"color": {
 			"background": true,
 			"text": true

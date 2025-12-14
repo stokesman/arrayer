@@ -288,8 +288,9 @@ const getImageList = async ( mediaLibraryImageList ) => {
 			// The image was uploaded; `data` has a shape like an attachement post type.
 			else if ( 'media_details' in data ) {
 				( { height, width, source_url: url } = data.media_details.sizes.full );
+			} 
 			// Existing image; `data` has another shape.
-			} else {
+			else {
 				( { height, width, url } = data.sizes.full );
 			}
 			return {

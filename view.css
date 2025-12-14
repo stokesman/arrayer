@@ -3,7 +3,10 @@
 	container: s8-arrayer-i-size / inline-size;
 }
 
-.s8-arrayer img {
+/* :where to reduce specificity so it’s easily overriden by the dialog img’s class
+   but maybe get rid of the element selector in favor of a class for the item’s img.
+ */
+.s8-arrayer :where(img) {
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
@@ -11,37 +14,37 @@
 }
 
 .method-biaxial {
-	&.s8-arrayer img.narrowest {
+	&.s8-arrayer .narrowest {
 		grid-area: span 4 / span 2;
 	}
-	&.s8-arrayer img.narrow {
+	&.s8-arrayer .narrow {
 		grid-area: span 3 / span 2;
 	}
-	&.s8-arrayer img.square {
+	&.s8-arrayer .square {
 		grid-area: span 2 / span 2;
 	}
-	&.s8-arrayer img.wide {
+	&.s8-arrayer .wide {
 		grid-area: span 2 / span 3;
 	}
-	&.s8-arrayer img.widest {
+	&.s8-arrayer .widest {
 		grid-area: span 2 / span 4;
 	}
 }
 
 .method-columnar {
-	&.s8-arrayer img.narrowest {
+	&.s8-arrayer .narrowest {
 		grid-area: span 8 / span 4;
 	}
-	&.s8-arrayer img.narrow {
+	&.s8-arrayer .narrow {
 		grid-area: span 6 / span 4;
 	}
-	&.s8-arrayer img.square {
+	&.s8-arrayer .square {
 		grid-area: span 4 / span 4;
 	}
-	&.s8-arrayer img.wide {
+	&.s8-arrayer .wide {
 		grid-area: span 3 / span 4;
 	}
-	&.s8-arrayer img.widest {
+	&.s8-arrayer .widest {
 		grid-area: span 2 / span 4;
 	}
 }
@@ -105,4 +108,39 @@
 	grid-template-columns: repeat(var(--count), var(--size));
 	grid-auto-rows: var(--size);
 	grid-auto-flow: dense;
+}
+
+.s8-arrayerLB_open {
+	padding: 0;
+	border: none;
+	cursor: zoom-in;
+}
+
+.s8-arrayerLB[open] {
+	--gc: #808080;
+	--frame-size: clamp(1.4em, 4vmax, 3em );
+	box-sizing: border-box;
+	/* flex to avoid the img potentially having the bottom gap from its default inline display. */
+	display: flex;
+	border: none;
+	padding: var(--frame-size);
+	background-color: var(--gc);
+	/* Avoids page scrolling from scroll-gestures over the dialog (doesn’t work for the backdrop) */
+	overscroll-behavior: none;
+
+	&::backdrop {
+		background-color: color-mix(in srgb, var(--gc), #fffd);
+	}
+}
+.s8-arrayerLB_close {
+	position: absolute;
+	inset: .5em .5em auto auto;
+}
+.s8-arrayerLB_content {
+	width: auto;
+	height: auto;
+	max-height: 100%;
+	max-width: 100%;
+	object-fit: contain;
+	background-color: var(--gc);
 }
