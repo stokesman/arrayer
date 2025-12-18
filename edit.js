@@ -2,13 +2,28 @@
 import { MediaPlaceholder, useBlockProps, useStyleOverride } from '@wordpress/block-editor';
 import { Button } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import { createElement as el, Fragment, useReducer, useRef } from '@wordpress/element'
+import { createElement as el, Fragment, useRef } from '@wordpress/element'
 // Internal
-import { Controls, Inspector, PlacingPopover } from 's8-arrayer-inspector';
+import { Controls, Inspector } from 's8-arrayer-inspector';
 import { store } from 's8-arrayer-store';
-import { baseClassname, cN, cS, getAspectClass, getBreakpointSetModifierClassName, getGapStyle } from './block.js';
+import styles from './editor.module.css';
 import icon from './icon.jsx';
 
+import {
+	baseClassname,
+	cN,
+	cS,
+	getAspectClass,
+	getBreakpointSetModifierClassName,
+	getGapStyle,
+	LINK_TO_ATTACHMENT,
+	LINK_TO_LIGHTBOX,
+	LINK_TO_MEDIA,
+	LINK_TO_NONE
+} from './misc.js';
+import { usePlacementMode } from './placement-mode.jsx';
+
+/** @import {CSSProperties} from "react" */
 /** @import {BlockEditProps} from "@wordpress/blocks" */
 /** @import {BlockAttributes, BlockScriptModuleData} from "$types" */
 
@@ -25,141 +40,73 @@ export default ( data ) => {
  * @param {BlockEditProps<BlockAttributes>} props 
  */
 const Edit = ( { attributes, clientId, setAttributes } ) => {
-	const { images, method, breakpointSet } = attributes;
+	const { images, method, breakpointSet, linkTo } = attributes;
 	const hasImages = images?.length > 0;
 
-	const [ { isPlacementMode, placing }, dispatchPlacement ] = useReducer(
-		placingReducer,
-		placingInitialState
-	);
-
-	const placePopoverRef = useRef();
-
-	let imagePlacementProps,
-	    placePopover;
-	if ( isPlacementMode ) {
-		/** @param {import('react').CSSProperties} style */
-		const setItemStyle = ( style ) => {
-			const itemData = images.at( placing );
-			if ( ! ( itemData ) ) return;
-
-			/** @type {typeof style} */
-			const nextStyle = {};
-			itemData.style ||= {};
-			const sharedKeys = new Set( /** @type {Array<keyof typeof style>} */( [
-				...Object.keys( style ),
-				...Object.keys( itemData.style )
-			] ) );
-			for ( const key of sharedKeys ) {
-				const nextValue = style[ key ];
-				// Omits keys with nullish values as a way to unset them.
-				if ( nextValue == null && key in style ) continue;
-
-				nextStyle[ key ] = nextValue ?? itemData.style[ key ];
-			}
-			images[ placing ] = { ...itemData, style: nextStyle };
-			setAttributes( { ...attributes, images: [ ...images ] } );
-		};
-		imagePlacementProps = {
-			/** @param {MouseEvent & {target: HTMLElement | null}} event */
-			onClick: ( { target } ) => {
-				const nextPlacing =
-					target?.dataset.index &&
-					! target.matches( '.is-placing' )
-						? parseInt( target.dataset.index )
-						: -1
-				dispatchPlacement( { placing: nextPlacing } )
-			},
-			...( placing !== -1 && {
-				/** @param {KeyboardEvent & {target: HTMLElement | null}} event */
-				onKeyDownCapture: ( event ) => {
-					const { key, target } = event;
-					const { defaultView } = target?.ownerDocument ?? {}
-					const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[ key ];
-					if ( ! delta || ! target || ! defaultView ) return;
-
-					event.preventDefault();
-					const crossAxis = /L|R/.test( key ) ? 'Column' : 'Row';
-					const { getComputedStyle } = defaultView;
-					const place = /** @type {const} */( `grid${ crossAxis }End` );
-					const span = /** @type {const} */( `grid${ crossAxis }Start` );
-					const img = target.getElementsByTagName('img').item( placing );
-					const imageData = images.at( placing );
-					const placeValue = imageData.style[ place ] ?? computeAutoPlacement(
-						img.parentElement, img, crossAxis
-					);
-					const spanValue = getComputedStyle( img )[ span ];
-					const min = 1 + ~~spanValue.replace( 'span ', '' );
-					/** @todo Having this hard coded makes no sense. Particularly, for the
-					 * rows which have no predictable end. */
-					const max = 13;
-					const nextPlaceValue = Math.max(
-						min,
-						Math.min( max, ~~placeValue + delta )
-					)
-					setItemStyle( { [ place ]: nextPlaceValue } );
-				}
-			} ),
-		};
-		placePopover = isPlacementMode && el(
-			PlacingPopover,
-			{
-				itemData: images[ placing ],
-				handle: placePopoverRef,
-				setItemStyle,
-			}
-		);
-	}
+	const linerSelector = cS(baseClassname('/liner'));
+	const {
+		state: { isActive: isPlacementMode, placing },
+		dispatch: dispatchPlacement,
+		bindItem,
+		itemPopover: placePopover,
+	} = usePlacementMode( attributes, setAttributes, linerSelector );
 
 	const blockRef = useRef();
 	const blockProps = useBlockProps( {
 		ref: blockRef,
 		className: `method-${ method }`,
 		style: getGapStyle( attributes ),
-		...imagePlacementProps
 	} );
 
-	let innards = null;
+	let items = null;
+	let dialogs = null;
 	const styleMap = new Map();
-	if ( hasImages )
-		innards = images.map( ( { src, aspectRatio, style = {} }, index ) => {
+	if ( hasImages ) {
+		items = [];
+		dialogs = [];
+		for ( let index = 0; index < images.length; index++ ) {
+			const { src, aspectRatio, link, style = {} } = images[index];
 			const { gridRowEnd, gridColumnEnd, ...restStyle } = style;
 			if ( gridRowEnd || gridColumnEnd )
 				styleMap.set(
-					`#block-${clientId} img:nth-of-type(${ index + 1 })`,
+					`#block-${clientId} ${linerSelector} > :nth-of-type(${ index + 1 })`,
 					[
 						gridRowEnd && `grid-row-end:${ gridRowEnd }`,
 						gridColumnEnd && `grid-column-end:${ gridColumnEnd }`
 					]
 				);
-			const isPlacing = placing === index;
-			return el( 'img', {
-				src,
-				style: restStyle,
-				alt: '',
-				key: index,
-				ref: isPlacing ? placePopoverRef.current : null,
-				className: cN(
-					// If the image is uploading aspectRatio won’t be accurate. For the
-					// sake of polish, perhaps a ref effect could be attached only in
-					// such cases and it could use the natural(Width|Height) and set this.
-					getAspectClass( aspectRatio ),
-					isPlacing && 'is-placing'
-				),
-				'data-index': index,
-			} )
-		} );
+			const className = cN(
+				// If the image is uploading aspectRatio won’t be accurate. For the
+				// sake of polish, perhaps a ref effect could be attached only in
+				// such cases and it could use the natural(Width|Height) and set this.
+				getAspectClass( aspectRatio ),
+				linkTo === LINK_TO_LIGHTBOX && baseClassname('LB_open'),
+			);
+			const getItem = getItemRenderer( linkTo );
+			let item = getItem(
+				{
+					className,
+					link,
+					src,
+					style: restStyle,
+					placingProps: bindItem?.( index ),
+				},
+				index,
+				`arrayer-${ clientId }`,
+			);
+			let dialog;
+			if ( Array.isArray( item ) ) {
+				[ item, dialog ] = item;
+				dialogs.push( dialog );
+			}
+			items.push( item );
+		};
+	}
 
 	let css = '';
 	for ( const [ selector, rules ] of styleMap )
 		css = `${ css }${ selector }{${ rules.filter( Boolean ).join(';') }}`;
 	useStyleOverride( { css } );
-
-	let placehold;
-	if ( ! innards )
-		placehold = images?.length === 0
-			? 'fetchin’ fotos…'
-			: el( Placehold, { setAttributes } );
 
 	const linerClassname = baseClassname( '/liner' );
 	const defaultBreakpointSetId =
@@ -168,6 +115,27 @@ const Edit = ( { attributes, clientId, setAttributes } ) => {
 		linerClassname,
 		breakpointSet ?? defaultBreakpointSetId
 	);
+
+	let innards;
+	if ( ! items )
+		innards = [ images?.length === 0
+			? 'fetchin’ fotos…'
+			: el( Placehold, { setAttributes } ) ];
+	else
+		innards = [
+			el(
+				'div',
+				{
+					className: cN(
+						linerClassname,
+						linerClassnameModifier,
+						isPlacementMode && styles.$placementMode
+					)
+				},
+				items
+			),
+			...( dialogs && dialogs ),
+		];
 
 	return el(Fragment, null,
 		hasImages && el( Controls, {
@@ -184,23 +152,115 @@ const Edit = ( { attributes, clientId, setAttributes } ) => {
 			setAttributes,
 		} ),
 		placePopover,
-		el( 'div', blockProps, innards
-			? el('div', {
-				className: cN( linerClassname, linerClassnameModifier )
-			}, innards)
-			: placehold ),
+		el( 'div', blockProps, ...innards ),
 	);
 }
 
-const placingInitialState = { isPlacementMode: false, placing: -1 };
-/** @type {import('react').Reducer<typeof placingInitialState, Partial<typeof placingInitialState>>} */
-const placingReducer = ( state, incoming ) => {
-	const nextIsPlacementMode = incoming.isPlacementMode ?? state.isPlacementMode;
-	return {
-		isPlacementMode: nextIsPlacementMode,
-		placing: nextIsPlacementMode ? incoming.placing ?? -1 : -1,
+/**
+ * @typedef ItemProps
+ * @property {string} className
+ * @property {ReturnType<NonNullable<ReturnType<typeof usePlacementMode>['bindItem']>>} [placingProps]
+ * @property {string} src
+ * @property {CSSProperties} style
+ * @property {string} [link]
+ */
+
+/**
+ * @callback ItemRenderer
+ * @param {ItemProps} itemProps
+ * @param {number} index
+ * @param {string} blockId
+ */
+
+/** @type {ItemRenderer} */
+const itemPlain = ({placingProps, className, src, style }, index) => el( 'img', {
+	'data-index': index,
+	src,
+	style,
+	alt: '',
+	key: index,
+	className,
+	...placingProps,
+} );
+
+/** @type {ItemRenderer} */
+const itemLinked = ({ placingProps, className, src, style, link }, index) => {
+	/** @param {MouseEvent} event */
+	const obstructNavigation = event => event.preventDefault();
+	if ( placingProps ) {
+		const { onClick: placingOnClick } = placingProps;
+		/** @param {MouseEvent & {currentTarget: HTMLElement | null }} event */
+		placingProps.onClick = event => {
+			obstructNavigation( event );
+			placingOnClick( event );
+		}
 	}
+	return el( 'a',
+		{
+			'data-index': index,
+			className,
+			key: index,
+			href: link,
+			style,
+			// Avoid navigation.
+			...( placingProps
+				? placingProps
+				: { onClick: obstructNavigation }
+			),
+		},
+		el( 'img', {
+			src,
+			alt: '',
+		} )
+	);
 }
+
+/** @type {ItemRenderer} */
+const itemWithLightbox = ({ placingProps, className, src, style }, index, blockId) => {
+	const id = `${blockId}-item-${index}`;
+	return [
+		el( 'button',
+			{
+				'data-index': index,
+				className,
+				key: index,
+				// In placement mode, the modal should not open.
+				...(
+					! placingProps && {
+						command: 'show-modal',
+						commandfor: id
+					}
+				),
+				style,
+				...placingProps,
+			},
+			el( 'img', {
+				src,
+				alt: '',
+			} )
+		),
+		el(
+			'dialog',
+			{ className: baseClassname('LB'), id, key: index },
+			el('button', { className: baseClassname('LB_close'), command:'close', commandfor: id }, 'Close' ),
+			el('img', { className: baseClassname('LB_content'), src, alt: '', })
+		)
+	]
+};
+
+const linkTypeToRendererMap = {
+	[LINK_TO_NONE]: itemPlain,
+	[LINK_TO_ATTACHMENT]: itemLinked,
+	[LINK_TO_MEDIA]: itemLinked,
+	[LINK_TO_LIGHTBOX]: itemWithLightbox,
+};
+
+/** @param {keyof typeof linkTypeToRendererMap} linkTo */
+const getItemRenderer = ( linkTo ) => linkTypeToRendererMap[
+	linkTo in linkTypeToRendererMap
+		? linkTo
+		: LINK_TO_NONE
+];
 
 /**
  * @param {Object} props
@@ -244,28 +304,6 @@ const Placehold = ( { setAttributes } ) => {
 		} )
 	)
 };
-
-/**
- * Computes the `grid-row-end` or `grid-column-end` value of an auto-placed grid item.
- *
- * @param {HTMLElement} gridElement
- * @param {HTMLElement} gridItem
- * @param {'Column'|'Row'} crossAxis
- */
-const computeAutoPlacement = ( gridElement, gridItem, crossAxis ) => {
-	crossAxis = crossAxis.toLowerCase();
-	const [ offsetLength, offsetAxis ] = 'column' === crossAxis
-			? [ 'offsetWidth', 'offsetLeft' ]
-			: [ 'offsetHeight', 'offsetTop' ];
-	const { [ offsetAxis ]: length, [ offsetLength ]: from } = gridItem;
-	const { getComputedStyle } = gridElement.ownerDocument.defaultView;
-	const gridComputeStyle = getComputedStyle( gridElement );
-	const gridSize = parseFloat( gridComputeStyle.gridAutoRows );
-	/** @? Can gap come back as a % value? If so, this doesn’t account for it. */
-	let gap = parseFloat( gridComputeStyle[ `${ crossAxis }-gap` ] );
-	if ( Number.isNaN( gap ) ) gap = 0;
-	return 1 + Math.round( ( from + length ) / ( gridSize + gap ) );
-}
 
 const tiniestGif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 

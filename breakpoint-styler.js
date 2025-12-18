@@ -2,7 +2,7 @@ import { store as blockEditorStore, useStyleOverride, } from '@wordpress/block-e
 import { store as coreDataStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { store } from 's8-arrayer-store';
-import { baseClassname, cS, getBreakpointSetModifierClassName } from './block.js';
+import { baseClassname, cS, getBreakpointSetModifierClassName } from './misc.js';
 
 // These are duplicated in the render.php. Perhaps it’s worth making the source
 // of truth the server.

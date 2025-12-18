@@ -69,6 +69,7 @@ type ImagesAttribute = Array<{
 	src: string
 	aspectRatio: number
 	style?: import('react').CSSProperties
+	link?: string
 }>;
 
 // Store

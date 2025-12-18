@@ -12,22 +12,29 @@
 	cursor: default;
 }
 
+.\$placementMode > :is(img, a, button) {
+	cursor: pointer;
+	outline: none;
+}
+
 /* UI */
 .placeOverlay {
 	/* Keep behind the block toolbar. I hoped another slot like "__unstable-block-tools-after"
 	   would make this unnecessary but at the moment there’s no difference. */
 	z-index: 30;
 
-	/* Style selected outline with prejudice. Mostly match Gutenberg’s but with additional
-	   semi-transparent white underlay for contrast ensurance. I begrudge not using
-	   `outline: auto` though. */
-	box-shadow: inset 0 0 0 2.5px #fffa;
-	outline: 1px solid #fffa;
-	&::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		box-shadow: inset 0 0 0 1.5px var(--wp-admin-theme-color);
+	&:not(:focus-within) {
+		/* Style selected outline with prejudice. Mostly match Gutenberg’s but with additional
+		   semi-transparent white underlay for contrast ensurance. I begrudge not using
+		   `outline: auto` though. */
+		box-shadow: inset 0 0 0 2.5px #fffa;
+		outline: 1px solid #fffa;
+		&::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			box-shadow: inset 0 0 0 1.5px var(--wp-admin-theme-color);
+		}
 	}
 
 	&, & > [class~=components-popover__content] {
@@ -36,16 +43,24 @@
 
 	> [class~=components-popover__content] {
 		display: flex;
+		/* biome-ignore lint/complexity/noImportantStyles: To override inline style. */
+		overflow: visible !important;
+		/* If the grid-item is very small, the content can overflow in which case its own
+		   margin:auto wouldn’t suffice to center it. */
+		justify-content: center;
+		align-items: center;
 	}
 }
 .placePill {
-	margin: auto;
 	box-shadow: 0 0 0 2px var( --gc, #fff8 );
 	background: #fff;
 	padding: 4px;
 	border-radius: 9em;
+	/* In front of the ::after “outline”. */
+	z-index: 1;
+	white-space: nowrap;
 }
-[class].placeReset {
+[class][class].placeReset {
 	pointer-events: auto;
 	padding-inline: 8px;
 	border-radius: inherit;

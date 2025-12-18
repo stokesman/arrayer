@@ -1,12 +1,12 @@
-import { getSpacingPresetCssVar } from '@wordpress/block-editor';
 import { dispatch } from '@wordpress/data';
 import { createRoot, createElement as el } from '@wordpress/element';
 import { store as noticesStore } from '@wordpress/notices';
 import copyTextToClipboard from 'copy-text-to-clipboard';
 import { initialize as readyStore } from 's8-arrayer-store';
+import BreakpointStyler from './breakpoint-styler.js';
 import initializeEdit from './edit.js';
 import icon from './icon.jsx';
-import BreakpointStyler from './breakpoint-styler.js';
+import { baseClassname } from './misc.js';
 
 const { registerBlockType } = window.wp.blocks;
 
@@ -88,70 +88,4 @@ if ( data ) {
 	const rootElement = document.createElement('u');
 	const root = createRoot( rootElement );
 	root.render( el( BreakpointStyler, { blockName } ) );
-}
-
-const mapAspects = /** @type {const} */ ( {
-	'0.60': 'narrowest',
-	'0.70': 'narrow',
-	'1.00': 'square',
-	'1.42': 'wide',
-	'1.55': 'widest',
-} );
-
-const [ narrowest, narrow, square, wide, widest ] =
-	/** @type{(keyof typeof mapAspects)[]} */(Object.keys( mapAspects ));
-
-/** @param {number} ratio */
-export const getAspectClass = ratio => {
-	let key;
-	if ( Math.min( parseFloat(narrowest), ratio ) === ratio ) key = narrowest;
-	if ( Math.min( parseFloat(narrow), ratio ) === ratio ) key = narrow;
-	if ( Math.max( parseFloat(widest), ratio ) === ratio ) key = widest;
-	if ( Math.max( parseFloat(wide), ratio ) === ratio ) key = wide;
-	return mapAspects[ key || square ];
-};
-
-/**
- * Poor man’s classname joiner.
- *
- * @param {unknown[]} names
- */
-export const cN = ( ...names ) => names.filter( Boolean ).join( ' ' );
-
-/**
- * @param {unknown} value
- * @return {value is string}
- */
-const isNonEmptyString = ( value ) => {
-    return typeof value === 'string' && value !== '';
-}
-
-/**
- * Joins names into a classname selector.
- *
- * @param {unknown[]} names
- */
-export const cS = ( ...names ) => {
-	return `.${ names.filter( isNonEmptyString ).map( CSS.escape ).join( '.' ) }`
-};
-
-export const baseClassname = ( suffix = '' ) => `s8-arrayer${ suffix }`;
-
-/**
- * @param {string} base
- * @param {number} setId
- */
-export const getBreakpointSetModifierClassName = ( base, setId ) =>
-	setId ? `${ base }$breakpointset-${ setId }` : '';
-
-
-/** @param {BlockAttributes} attributes */
-export const getGapStyle = ( { gap, style = {} } ) => {
-	const gapValues = gap.usePadding
-		? [ style.spacing?.padding.top, style.spacing?.padding.left ]
-		: gap.values;
-	const [ row, column ] = gapValues.map(
-		v => v === '0' ? '0px' : getSpacingPresetCssVar( v )
-	);
-	return { '--row-gap': row, '--column-gap': column }
 }

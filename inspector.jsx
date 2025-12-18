@@ -27,16 +27,16 @@ const {
 } = window.wp.components;
 const { useMergeRefs, useRefEffect } = window.wp.compose;
 const { store: coreDataStore } = window.wp.coreData;
-const { createElement: el, Fragment, useImperativeHandle, useRef, useState } = window.wp.element;
+const { createElement: el, Fragment, useRef } = window.wp.element;
 
 import { useSettings } from '@wordpress/block-editor';
 import { __experimentalHStack as HStack, MenuGroup, PanelBody, RadioControl, ToolbarDropdownMenu } from '@wordpress/components';
 import { dispatch, select, useDispatch, useSelect } from '@wordpress/data';
-import { check, closeSmall, create, customLink, desktop, fullscreen, image, link, linkOff, moreVertical, moveTo, pencil, replace, trash } from '@wordpress/icons';
+import { check, closeSmall, create, desktop, link, moreVertical, moveTo, pencil, replace, trash } from '@wordpress/icons';
 import { store } from 's8-arrayer-store';
-import { cN } from './block.js';
 import styles from './editor.module.css';
-import { __, _x } from './i18n.js';
+import { __ } from './i18n.js';
+import { cN, LINK_OPTIONS, LINK_TO_LIGHTBOX } from './misc.js';
 
 const gapLabel = 'Gap';
 const gapSides = [ 'vertical', 'horizontal' ];
@@ -68,56 +68,6 @@ const methodIcons = {
 	),
 };
 
-export const PlacingPopover = ( { itemData, handle, setItemStyle } ) => {
-	const [ anchor, setAnchor ] = useState();
-	useImperativeHandle( handle, () => setAnchor, [] );
-	if ( ! anchor || ! itemData ) return;
-
-	const { style: { background } } = anchor;
-	const { gridColumnEnd, gridRowEnd } = itemData.style ?? {};
-	const [ disabled, text ] = ! [ gridRowEnd, gridColumnEnd ].some( Boolean )
-		? [ true, 'auto' ]
-		: [ false, `${
-					gridRowEnd == null ? 'auto' : gridRowEnd
-				} / ${
-					gridColumnEnd == null ? 'auto' : gridColumnEnd
-				}`
-		  ]
-
-	return el(
-		Popover,
-		{
-			anchor,
-			animate: false,
-			className: styles.placeOverlay,
-			focusOnMount: false,
-			placement: 'overlay',
-			variant: 'unstyled',
-			style: { '--gc': background },
-			__unstableSlotName: 'block-toolbar',
-		},
-		el(
-			'div',
-			{ className: styles.placePill },
-			el(
-				Button,
-				{
-					accessibleWhenDisabled: true,
-					disabled,
-					variant: 'link',
-					className: styles.placeReset,
-					onClick: () => {
-						setItemStyle( { gridRowEnd: null, gridColumnEnd: null } );
-					},
-					label: 'Reset',
-					showTooltip: ! disabled,
-				},
-				text
-			)
-		)
-	);
-};
-
 export const Controls = ( {
 	attributes,
 	setAttributes,
@@ -138,7 +88,7 @@ export const Controls = ( {
 					disabled: ! hasPlacements,
 					onClick: () => setAttributes( {
 						images: images.map( ( image ) => {
-							const { gridRowEnd: _1, gridColumnEnd: _2, ...style } = image.style;
+							const { gridRowEnd: _1, gridColumnEnd: _2, ...style } = image.style ?? {};
 							return { ...image, style };
 						} )
 					} )
@@ -210,7 +160,7 @@ export const Controls = ( {
 				label: 'Enable manual placement',
 				isPressed: isPlacementMode,
 				onClick: () => {
-					dispatchPlacement( { isPlacementMode: ! isPlacementMode } )
+					dispatchPlacement( { isActive: ! isPlacementMode } )
 				}
 			} ),
 			placementControls
@@ -218,43 +168,13 @@ export const Controls = ( {
 	)
 }
 
-const LINK_DESTINATION_NONE = 'none';
-const LINK_DESTINATION_MEDIA = 'media';
-const LINK_DESTINATION_LIGHTBOX = 'lightbox';
-const LINK_DESTINATION_ATTACHMENT = 'attachment';
-
-const LINK_OPTIONS = [
-	{
-		icon: customLink,
-		label: __( 'Link images to attachment pages' ),
-		value: LINK_DESTINATION_ATTACHMENT,
-	},
-	{
-		icon: image,
-		label: __( 'Link images to media files' ),
-		value: LINK_DESTINATION_MEDIA,
-	},
-	{
-		icon: fullscreen,
-		label: __( 'Enlarge on click' ),
-		value: LINK_DESTINATION_LIGHTBOX,
-		infoText: __( 'Scale images with a lightbox effect' ),
-	},
-	{
-		icon: linkOff,
-		label: _x( 'None', 'Media item link option' ),
-		value: LINK_DESTINATION_NONE,
-	},
-];
-
 const Link = ( { attributes, setAttributes }) => {
 	// Use the core/image setting for lightbox which is funny because the block
-	// doesn’t render image blocks. Dunno, if this is problematic though.
+	// doesn’t render image blocks. Dunno if this is problematic though.
 	const [ lightboxSetting ] = useSettings( 'blocks.core/image.lightbox' );
-	console.log('Link', {lightboxSetting})
 
 	const optionList = ! lightboxSetting?.allowEditing
-		? LINK_OPTIONS.filter( o => o.value !== LINK_DESTINATION_LIGHTBOX )
+		? LINK_OPTIONS.filter( o => o.value !== LINK_TO_LIGHTBOX )
 		: LINK_OPTIONS;
 
 	/** @type {Parameters<typeof ToolbarDropdownMenu>[0]['children']} */
