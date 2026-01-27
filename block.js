@@ -4,7 +4,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import copyTextToClipboard from 'copy-text-to-clipboard';
 import { initialize as readyStore } from 's8-arrayer-store';
 import BreakpointStyler from './breakpoint-styler.js';
-import initializeEdit from './edit.js';
+import initializeEdit from './edit.jsx';
 import icon from './icon.jsx';
 import { baseClassname } from './misc.js';
 
