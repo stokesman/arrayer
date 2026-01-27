@@ -201,9 +201,11 @@ const Link = ({ attributes, setAttributes }) => {
 			const isOptionSelected = attributes.linkTo === option.value;
 			options.push(
 				<MenuItem
-					key={option.value}
 					isSelected={isOptionSelected}
 					className={cN(
+						// Seems wrong that these class names need added but they’re for
+						// the selected state styling and it’s like this in the component
+						// this was based on (the Gallery block’s edit).
 						'components-dropdown-menu__menu-item',
 						isOptionSelected && 'is-active',
 					)}
@@ -223,7 +225,7 @@ const Link = ({ attributes, setAttributes }) => {
 				</MenuItem>,
 			);
 		}
-		return <MenuGroup>{options}</MenuGroup>;
+		return <MenuGroup>{...options}</MenuGroup>;
 	};
 	return (
 		<ToolbarDropdownMenu icon={link} label={__('Link')}>
