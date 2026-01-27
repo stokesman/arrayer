@@ -4,6 +4,9 @@ import { useImperativeHandle, useReducer, useRef, useState } from "@wordpress/el
 import styles from './editor.module.css';
 
 /** @import {CSSProperties, Dispatch, RefObject, SetStateAction, Reducer} from "react" */
+/** @import {BlockAttributes, BlockEditProps} from '$types' */
+
+/** @typedef {ReturnType<typeof usePlacementMode>['dispatch']} setPlacementState */
 
 const placingInitialState = { isActive: false, placing: -1 };
 /** @type {Reducer<typeof placingInitialState, Partial<typeof placingInitialState>>} */
@@ -14,7 +17,11 @@ const placingReducer = ( state, incoming ) => {
 		placing: nextIsPlacementMode ? incoming.placing ?? -1 : -1,
 	}
 }
-
+/**
+ * @param {BlockAttributes} attributes
+ * @param {BlockEditProps<BlockAttributes>['setAttributes']} setAttributes
+ * @param {string} linerSelector
+ */
 export const usePlacementMode = ( attributes, setAttributes, linerSelector ) => {
 	const [ { isActive, placing }, dispatch ] = useReducer(
 		placingReducer,

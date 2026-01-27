@@ -51,6 +51,10 @@ import styles from './editor.module.css';
 import { __ } from './i18n.js';
 import { cN, LINK_OPTIONS, LINK_TO_LIGHTBOX } from './misc.js';
 
+/** @import { MutableRefObject } from 'react' */
+/** @import { BlockAttributes, BlockScriptModuleData } from '$types' */
+/** @import { setPlacementState } from './placement-mode' */
+
 const gapLabel = 'Gap';
 const gapSides = ['vertical', 'horizontal'];
 
@@ -81,11 +85,18 @@ const methodIcons = {
 	),
 };
 
+/**
+ * @param {Object} $
+ * @param {BlockAttributes} $.attributes
+ * @param {setPlacementState} $.dispatchPlacement
+ * @param {boolean} $.isPlacementMode
+ * @param {(v: Partial<BlockAttributes>) => void} $.setAttributes
+ */
 export const Controls = ({
 	attributes,
-	setAttributes,
-	isPlacementMode,
 	dispatchPlacement,
+	isPlacementMode,
+	setAttributes,
 }) => {
 	const { images } = attributes;
 	let placementControls;
@@ -186,6 +197,11 @@ export const Controls = ({
 	);
 };
 
+/**
+ * @param {Object} $
+ * @param {BlockAttributes} $.attributes
+ * @param {(v: Partial<BlockAttributes>) => void} $.setAttributes
+ */
 const Link = ({ attributes, setAttributes }) => {
 	// Use the core/image setting for lightbox which is funny because the block
 	// doesn’t render image blocks. Dunno if this is problematic though.
@@ -234,6 +250,14 @@ const Link = ({ attributes, setAttributes }) => {
 	);
 };
 
+/**
+ * @param {Object} $
+ * @param {BlockAttributes} $.attributes
+ * @param {BlockScriptModuleData['partialBlockType']['attributes']} $.attributesDefinition
+ * @param {MutableRefObject<HTMLElement>} $.blockRef
+ * @param {string} $.clientId
+ * @param {(v: Partial<BlockAttributes>) => void} $.setAttributes
+ */
 export const Inspector = ({
 	attributes,
 	attributesDefinition,
@@ -308,6 +332,11 @@ export const Inspector = ({
 	);
 };
 
+/**
+ * @param {Object} $
+ * @param {BlockAttributes} $.attributes
+ * @param {(v: Partial<BlockAttributes>) => void} $.setAttributes
+ */
 const ResponsivePanel = ({ attributes, setAttributes }) => {
 	// This records are the edited ones and they prolly should be.
 	const [records, defaultId] = useSelect(($) => {
@@ -430,6 +459,12 @@ const deleteBreakpoint = (subject, index) => {
 	});
 };
 
+/**
+ * @param {Object} $
+ * @param {BlockAttributes} $.attributes
+ * @param {(v: Partial<BlockAttributes>) => void} $.setAttributes
+ * @param {MutableRefObject<HTMLElement>} $.blockRef
+ */
 const BreakpointSetsManager = ({ attributes: { breakpointSet }, blockRef }) => {
 	// Highlights the element if its query is matching the block’s container query.
 	// This doesn’t work actively and doing so would require using this polyfill:

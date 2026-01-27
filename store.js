@@ -1,6 +1,6 @@
-const { apiFetch } = window.wp;
-const { createReduxStore, register, dispatch } = window.wp.data;
-const { store: coreDataStore } = window.wp.coreData;
+import apiFetch from '@wordpress/api-fetch';
+import { createReduxStore, register, dispatch } from '@wordpress/data';
+import { store as coreDataStore } from '@wordpress/core-data';
 
 const baseState = {
 	/** @type {number|null} */

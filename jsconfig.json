@@ -5,8 +5,9 @@
 			"s8-arrayer-store": ["./store.js"],
 			"s8-arrayer-inspector": ["./inspector.jsx"]
 		},
-		"module": "nodenext", // This also makes `target` "esnext"
-		"moduleResolution": "nodenext",
+		"target": "esnext",
+		"module": "preserve",
+		"moduleResolution": "bundler",
 		"jsx": "preserve",
 		"allowJs": true,
 		"checkJs": true,

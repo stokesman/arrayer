@@ -1,4 +1,3 @@
-// External
 import {
 	MediaPlaceholder,
 	useBlockProps,
@@ -7,7 +6,6 @@ import {
 import { Button } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useRef } from '@wordpress/element';
-// Internal
 import { Controls, Inspector } from 's8-arrayer-inspector';
 import { store } from 's8-arrayer-store';
 import styles from './editor.module.css';
@@ -27,8 +25,7 @@ import {
 import { usePlacementMode } from './placement-mode.jsx';
 
 /** @import {CSSProperties} from "react" */
-/** @import {BlockEditProps} from "@wordpress/blocks" */
-/** @import {BlockAttributes, BlockScriptModuleData} from "$types" */
+/** @import {BlockAttributes, BlockEditProps, BlockScriptModuleData} from "$types" */
 
 let partialBlockType;
 let PEXELS_KEY;
