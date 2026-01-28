@@ -232,7 +232,12 @@ const itemWithLightbox = ({ placingProps, className, src, style }, index, blockI
 		>
 			<img src={src} alt="" />
 		</button>,
-		<dialog className={baseClassname('LB')} id={id} key={index}>
+		<dialog
+			className={baseClassname('LB')}
+			id={id}
+			key={index}
+			style={{ '--gc': style.background }}
+		>
 			<button
 				type="button"
 				className={baseClassname('LB_close')}
