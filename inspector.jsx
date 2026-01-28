@@ -254,7 +254,7 @@ const Link = ({ attributes, setAttributes }) => {
  * @param {Object} $
  * @param {BlockAttributes} $.attributes
  * @param {BlockScriptModuleData['partialBlockType']['attributes']} $.attributesDefinition
- * @param {MutableRefObject<HTMLElement>} $.blockRef
+ * @param {MutableRefObject<HTMLElement?>} $.blockRef
  * @param {string} $.clientId
  * @param {(v: Partial<BlockAttributes>) => void} $.setAttributes
  */
@@ -462,27 +462,29 @@ const deleteBreakpoint = (subject, index) => {
 /**
  * @param {Object} $
  * @param {BlockAttributes} $.attributes
- * @param {(v: Partial<BlockAttributes>) => void} $.setAttributes
- * @param {MutableRefObject<HTMLElement>} $.blockRef
+ * @param {MutableRefObject<HTMLElement?>} $.blockRef
  */
 const BreakpointSetsManager = ({ attributes: { breakpointSet }, blockRef }) => {
 	// Highlights the element if its query is matching the block’s container query.
 	// This doesn’t work actively and doing so would require using this polyfill:
 	// https://github.com/teetotum/match-container
-	const effectIsMatch = useRefEffect(({ dataset: { query }, style }) => {
-		const block = blockRef.current;
-		if (block) {
-			const { getComputedStyle } = block.ownerDocument.defaultView;
-			const linerStyle = getComputedStyle(block.firstElementChild);
-			const computedQuery = linerStyle.getPropertyValue('--query');
-			if (`'${query}'` === computedQuery) {
-				style.setProperty(
-					'background',
-					'color-mix(in srgb, var( --wp-admin-theme-color ), #0000 95%)',
-				);
+	const effectIsMatch = useRefEffect(
+		/** @param {HTMLElement} node */ ({ dataset: { query }, style }) => {
+			const block = blockRef.current;
+			if (block && block.ownerDocument.defaultView && block.firstElementChild) {
+				const { getComputedStyle } = block.ownerDocument.defaultView;
+				const linerStyle = getComputedStyle(block.firstElementChild);
+				const computedQuery = linerStyle.getPropertyValue('--query');
+				if (`'${query}'` === computedQuery) {
+					style.setProperty(
+						'background',
+						'color-mix(in srgb, var( --wp-admin-theme-color ), #0000 95%)',
+					);
+				}
 			}
-		}
-	}, []);
+		},
+		[],
+	);
 
 	const records = useSelect(($) => {
 		const { getEntityRecords, hasEditsForEntityRecord, getEditedEntityRecord } =
@@ -528,33 +530,20 @@ const BreakpointSetsManager = ({ attributes: { breakpointSet }, blockRef }) => {
 			</Item>
 		) : (
 			<Item className={styles.listItem} inert={isEditingSibling ? 'true' : null}>
-				<Text
-					truncate
-					style={{
-						textWrapMode: 'nowrap',
-					}}
-					children={set.label}
-				/>
+				<Text truncate style={{ textWrapMode: 'nowrap' }}>
+					{set.label}
+				</Text>
 				{isDefault && (
-					<Icon
-						icon={check}
-						size={16}
-						style={{
-							fill: 'var(--wp-admin-theme-color)',
-						}}
-					/>
+					<Icon icon={check} size={16} style={{ fill: 'var(--wp-admin-theme-color)' }} />
 				)}
 				<DropdownMenu
 					label="Actions"
 					icon={moreVertical}
 					className={styles.breakpointer__setActionsDropdown}
-					toggleProps={{
-						size: 'small',
-					}}
-					popoverProps={{
-						resize: false,
-					}}
-					children={({ onClose }) => (
+					toggleProps={{ size: 'small' }}
+					popoverProps={{ resize: false }}
+				>
+					{({ onClose }) => (
 						<>
 							<MenuItem icon={pencil} onClick={() => startEditingBreakpointSet(set.id)}>
 								Edit
@@ -580,7 +569,7 @@ const BreakpointSetsManager = ({ attributes: { breakpointSet }, blockRef }) => {
 							</MenuItem>
 						</>
 					)}
-				/>
+				</DropdownMenu>
 			</Item>
 		);
 	});

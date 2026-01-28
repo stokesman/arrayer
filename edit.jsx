@@ -24,8 +24,9 @@ import {
 } from './misc.js';
 import { usePlacementMode } from './placement-mode.jsx';
 
-/** @import {CSSProperties} from "react" */
-/** @import {BlockAttributes, BlockEditProps, BlockScriptModuleData} from "$types" */
+/** @import { CSSProperties, MouseEventHandler } from "react" */
+/** @import { BlockAttributes, BlockEditProps, BlockScriptModuleData } from "$types" */
+/** @import { ItemPlacingProps } from './placement-mode.jsx' */
 
 let partialBlockType;
 let PEXELS_KEY;
@@ -49,7 +50,7 @@ const Edit = ({ attributes, clientId, setAttributes }) => {
 		bindItem,
 		itemPopover: placePopover,
 	} = usePlacementMode(attributes, setAttributes, linerSelector);
-	const blockRef = useRef();
+	const blockRef = useRef(/** @type {HTMLElement?} */ (null));
 	const blockProps = useBlockProps({
 		ref: blockRef,
 		className: `method-${method}`,
@@ -159,7 +160,7 @@ const Edit = ({ attributes, clientId, setAttributes }) => {
 /**
  * @typedef ItemProps
  * @property {string} className
- * @property {ReturnType<NonNullable<ReturnType<typeof usePlacementMode>['bindItem']>>} [placingProps]
+ * @property {ItemPlacingProps} [placingProps]
  * @property {string} src
  * @property {CSSProperties} style
  * @property {string} [link]
@@ -187,11 +188,11 @@ const itemPlain = ({ placingProps, className, src, style }, index) => (
 
 /** @type {ItemRenderer} */
 const itemLinked = ({ placingProps, className, src, style, link }, index) => {
-	/** @param {MouseEvent} event */
+	/** @type {MouseEventHandler<HTMLAnchorElement>} */
 	const obstructNavigation = (event) => event.preventDefault();
 	if (placingProps) {
 		const { onClick: placingOnClick } = placingProps;
-		/** @param {MouseEvent & {currentTarget: HTMLElement | null }} event */
+		/** @type {MouseEventHandler<HTMLAnchorElement>} */
 		placingProps.onClick = (event) => {
 			obstructNavigation(event);
 			placingOnClick(event);
@@ -204,11 +205,7 @@ const itemLinked = ({ placingProps, className, src, style, link }, index) => {
 			key={index}
 			href={link}
 			style={style}
-			{...(placingProps
-				? placingProps
-				: {
-						onClick: obstructNavigation,
-					})}
+			{...(placingProps ? placingProps : { onClick: obstructNavigation })}
 		>
 			<img src={src} alt="" />
 		</a>
@@ -223,10 +220,7 @@ const itemWithLightbox = ({ placingProps, className, src, style }, index, blockI
 			data-index={index}
 			className={className}
 			key={index}
-			{...(!placingProps && {
-				command: 'show-modal',
-				commandfor: id,
-			})}
+			{...(!placingProps && { command: 'show-modal', commandfor: id })}
 			style={style}
 			{...placingProps}
 		>

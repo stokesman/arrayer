@@ -78,6 +78,7 @@ export const cS = ( ...names ) => {
 	return `.${ names.filter( isNonEmptyString ).map( CSS.escape ).join( '.' ) }`
 };
 
+/** @return {`s8-arrayer${string}`} */
 export const baseClassname = ( suffix = '' ) => `s8-arrayer${ suffix }`;
 
 /**

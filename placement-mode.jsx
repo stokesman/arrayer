@@ -3,10 +3,11 @@ import { useRefEffect } from "@wordpress/compose";
 import { useImperativeHandle, useReducer, useRef, useState } from "@wordpress/element";
 import styles from './editor.module.css';
 
-/** @import {CSSProperties, Dispatch, RefObject, SetStateAction, Reducer} from "react" */
+/** @import {CSSProperties, Dispatch, KeyboardEventHandler, MouseEventHandler, Reducer, RefObject, SetStateAction} from "react" */
 /** @import {BlockAttributes, BlockEditProps} from '$types' */
 
 /** @typedef {ReturnType<typeof usePlacementMode>['dispatch']} setPlacementState */
+/** @typedef {ReturnType<NonNullable<ReturnType<typeof usePlacementMode>['bindItem']>>} ItemPlacingProps */
 
 const placingInitialState = { isActive: false, placing: -1 };
 /** @type {Reducer<typeof placingInitialState, Partial<typeof placingInitialState>>} */
@@ -66,22 +67,20 @@ export const usePlacementMode = ( attributes, setAttributes, linerSelector ) => 
 		/** @param {number} index */
 		bindItem = ( index ) => ({
 			ref:  placing === index ? effectPlacingPopoverAnchor : null,
-			/** @param {MouseEvent & {currentTarget: HTMLElement | null}} event */
+			/** @type {MouseEventHandler<HTMLElement & { dataset: { index: string }}>} */
 			onClick: ( { currentTarget } ) => {
-				if ( currentTarget?.dataset.index ) {
-					const itemIndex = parseInt( currentTarget.dataset.index );
-					dispatch( {
-						placing: placing === itemIndex ? -1 : itemIndex
-					} )
-				}
+				const itemIndex = parseInt( currentTarget.dataset.index );
+				dispatch( {
+					placing: placing === itemIndex ? -1 : itemIndex
+				} )
 			},
 			...( placing !== -1 && {
-				/** @param {KeyboardEvent & {currentTarget: HTMLElement | null}} event */
+				/** @type {KeyboardEventHandler<HTMLElement>} */
 				onKeyDownCapture: ( event ) => {
 					const { key, currentTarget } = event;
-					const { defaultView } = currentTarget?.ownerDocument ?? {}
+					const { defaultView } = currentTarget.ownerDocument;
 					const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[ key ];
-					if ( ! delta || ! currentTarget || ! defaultView ) return;
+					if ( ! delta || ! defaultView ) return;
 
 					event.preventDefault();
 					const crossAxis = /L|R/.test( key ) ? 'Column' : 'Row';
