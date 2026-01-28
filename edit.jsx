@@ -176,7 +176,6 @@ const Edit = ({ attributes, clientId, setAttributes }) => {
 /** @type {ItemRenderer} */
 const itemPlain = ({ placingProps, className, src, style }, index) => (
 	<img
-		data-index={index}
 		src={src}
 		style={style}
 		alt=""
@@ -200,7 +199,6 @@ const itemLinked = ({ placingProps, className, src, style, link }, index) => {
 	}
 	return (
 		<a
-			data-index={index}
 			className={className}
 			key={index}
 			href={link}
@@ -217,7 +215,6 @@ const itemWithLightbox = ({ placingProps, className, src, style }, index, blockI
 	const id = `${blockId}-item-${index}`;
 	return [
 		<button
-			data-index={index}
 			className={className}
 			key={index}
 			{...(!placingProps && { command: 'show-modal', commandfor: id })}

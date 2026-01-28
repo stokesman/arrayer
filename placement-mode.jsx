@@ -34,7 +34,6 @@ export const usePlacementMode = ( attributes, setAttributes, linerSelector ) => 
 
 	/** @type {ReturnType<typeof useRefEffect<HTMLElement>>} */
 	const effectPlacingPopoverAnchor = useRefEffect( ( element ) => {
-		console.log('effectPlacingPopoverAnchor', {element, setAnchor: placePopoverRef.current} )
 		placePopoverRef.current?.( element );
 	}, [] );
 
@@ -67,13 +66,11 @@ export const usePlacementMode = ( attributes, setAttributes, linerSelector ) => 
 		/** @param {number} index */
 		bindItem = ( index ) => ({
 			ref:  placing === index ? effectPlacingPopoverAnchor : null,
-			/** @type {MouseEventHandler<HTMLElement & { dataset: { index: string }}>} */
-			onClick: ( { currentTarget } ) => {
-				const itemIndex = parseInt( currentTarget.dataset.index );
-				dispatch( {
-					placing: placing === itemIndex ? -1 : itemIndex
-				} )
-			},
+			/** @type {MouseEventHandler<HTMLElement>} */
+			onClick: () => dispatch( {
+				// Deselects if selected.
+				placing: placing === index ? -1 : index
+			} ),
 			...( placing !== -1 && {
 				/** @type {KeyboardEventHandler<HTMLElement>} */
 				onKeyDownCapture: ( event ) => {
