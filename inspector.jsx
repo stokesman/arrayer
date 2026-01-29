@@ -1,6 +1,7 @@
 import {
 	BlockControls,
 	InspectorControls,
+	MediaReplaceFlow,
 	__experimentalSpacingSizesControl as SpacingSizesControl,
 	useSettings,
 } from '@wordpress/block-editor';
@@ -49,7 +50,7 @@ import {
 import { store } from 's8-arrayer-store';
 import styles from './editor.module.css';
 import { __ } from './i18n.js';
-import { cN, LINK_OPTIONS, LINK_TO_LIGHTBOX } from './misc.js';
+import { ALLOWED_MEDIA_TYPES, cN, LINK_OPTIONS, LINK_TO_LIGHTBOX } from './misc.js';
 
 /** @import { MutableRefObject } from 'react' */
 /** @import { BlockAttributes, BlockScriptModuleData } from '$types' */
@@ -90,15 +91,26 @@ const methodIcons = {
  * @param {BlockAttributes} $.attributes
  * @param {setPlacementState} $.dispatchPlacement
  * @param {boolean} $.isPlacementMode
+ * @param {(v: ({url: string} & Record<string, *>[])) => void} $.onMediaReplace
  * @param {(v: Partial<BlockAttributes>) => void} $.setAttributes
  */
 export const Controls = ({
 	attributes,
 	dispatchPlacement,
 	isPlacementMode,
+	onMediaReplace,
 	setAttributes,
 }) => {
 	const { images } = attributes;
+	const hasImages = images && images.length > 0;
+	if (!hasImages) return;
+	const mediaIds = images.reduce(
+		(carry, image) => {
+			if (image.id != null) carry.push(image.id);
+			return carry;
+		},
+		/** @type {number[]} */ ([]),
+	);
 	let placementControls;
 	if (isPlacementMode) {
 		const hasPlacements = images.some(
@@ -157,39 +169,53 @@ export const Controls = ({
 		);
 	}
 	return (
-		<BlockControls group="block">
-			<ToolbarButton
-				icon={methodIcons[attributes.method]}
-				label={`Method: ${attributes.method}`}
-				onClick={() =>
-					setAttributes({
-						method: attributes.method === 'biaxial' ? 'columnar' : 'biaxial',
-					})
-				}
-			/>
-			<Link attributes={attributes} setAttributes={setAttributes} />
-			<ToolbarButton
-				icon={replace}
-				label="First to last"
-				onClick={() => {
-					const [one, ...rest] = attributes.images;
-					setAttributes({
-						images: [...rest, one],
-					});
-				}}
-			/>
-			<ToolbarButton
-				icon={moveTo}
-				label="Enable manual placement"
-				isPressed={isPlacementMode}
-				onClick={() => {
-					dispatchPlacement({
-						isActive: !isPlacementMode,
-					});
-				}}
-			/>
-			{placementControls}
-		</BlockControls>
+		<>
+			<BlockControls group="block">
+				<ToolbarButton
+					icon={methodIcons[attributes.method]}
+					label={`Method: ${attributes.method}`}
+					onClick={() =>
+						setAttributes({
+							method: attributes.method === 'biaxial' ? 'columnar' : 'biaxial',
+						})
+					}
+				/>
+				<Link attributes={attributes} setAttributes={setAttributes} />
+				<ToolbarButton
+					icon={replace}
+					label="First to last"
+					onClick={() => {
+						const [one, ...rest] = images;
+						setAttributes({
+							images: [...rest, one],
+						});
+					}}
+				/>
+				<ToolbarButton
+					icon={moveTo}
+					label="Enable manual placement"
+					isPressed={isPlacementMode}
+					onClick={() => {
+						dispatchPlacement({
+							isActive: !isPlacementMode,
+						});
+					}}
+				/>
+				{placementControls}
+			</BlockControls>
+			<BlockControls group="other">
+				<MediaReplaceFlow
+					allowedTypes={ALLOWED_MEDIA_TYPES}
+					handleUpload={false}
+					onSelect={onMediaReplace}
+					name={__('Add')}
+					multiple
+					mediaIds={mediaIds}
+					addToGallery
+					variant="toolbar"
+				/>
+			</BlockControls>
+		</>
 	);
 };
 

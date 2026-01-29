@@ -11,6 +11,7 @@ import { store } from 's8-arrayer-store';
 import styles from './editor.module.css';
 import icon from './icon.jsx';
 import {
+	ALLOWED_MEDIA_TYPES,
 	baseClassname,
 	cN,
 	cS,
@@ -42,7 +43,7 @@ export default (data) => {
  */
 const Edit = ({ attributes, clientId, setAttributes }) => {
 	const { images, method, breakpointSet, linkTo } = attributes;
-	const hasImages = images?.length > 0;
+	const hasImages = images && images.length > 0;
 	const linerSelector = cS(baseClassname('/liner'));
 	const {
 		state: { isActive: isPlacementMode, placing },
@@ -58,6 +59,7 @@ const Edit = ({ attributes, clientId, setAttributes }) => {
 	});
 	let items = null;
 	let dialogs = null;
+	let blockControls;
 	const styleMap = new Map();
 	if (hasImages) {
 		items = [];
@@ -96,6 +98,17 @@ const Edit = ({ attributes, clientId, setAttributes }) => {
 			}
 			items.push(item);
 		}
+		blockControls = (
+			<Controls
+				attributes={attributes}
+				setAttributes={setAttributes}
+				isPlacementMode={isPlacementMode}
+				dispatchPlacement={dispatchPlacement}
+				onMediaReplace={async (selectedItems) => {
+					setAttributes({ images: await getImageList(selectedItems) });
+				}}
+			/>
+		);
 	}
 	let css = '';
 	for (const [selector, rules] of styleMap)
@@ -136,14 +149,7 @@ const Edit = ({ attributes, clientId, setAttributes }) => {
 		];
 	return (
 		<>
-			{hasImages && (
-				<Controls
-					attributes={attributes}
-					setAttributes={setAttributes}
-					isPlacementMode={isPlacementMode}
-					dispatchPlacement={dispatchPlacement}
-				/>
-			)}
+			{blockControls}
 			<Inspector
 				attributes={attributes}
 				attributesDefinition={partialBlockType.attributes}
@@ -273,7 +279,7 @@ const Placehold = ({ setAttributes }) => {
 				});
 			}}
 			accept="image/*"
-			allowedTypes={['image']}
+			allowedTypes={ALLOWED_MEDIA_TYPES}
 			multiple={true}
 			onError={() => {}}
 			addToGallery={false}

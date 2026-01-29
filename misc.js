@@ -4,6 +4,7 @@ import { __, _x } from './i18n.js';
 
 /** @import {BlockAttributes} from "$types" */
 
+export const ALLOWED_MEDIA_TYPES = ['image'];
 export const LINK_TO_NONE = 'none';
 export const LINK_TO_MEDIA = 'media';
 export const LINK_TO_LIGHTBOX = 'lightbox';

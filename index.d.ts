@@ -62,10 +62,11 @@ export interface BlockAttributes
 	extends InferBlockAttributesTypes<BlockDefinition['attributes']> {
 	// It’d be cool to make the generics capable of infering this but as of now
 	// there’s not any additional data in the attribute defintion to go off of.
-	images: ImagesAttribute;
+	images?: ImagesAttribute;
 }
 
 type ImagesAttribute = Array<{
+	id?: number;
 	src: string;
 	aspectRatio: number;
 	style?: import('react').CSSProperties;
