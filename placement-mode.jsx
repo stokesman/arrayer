@@ -1,6 +1,6 @@
-import { Button, Popover } from "@wordpress/components";
-import { useRefEffect } from "@wordpress/compose";
-import { useImperativeHandle, useReducer, useRef, useState } from "@wordpress/element";
+import { Button, Popover } from '@wordpress/components';
+import { useRefEffect } from '@wordpress/compose';
+import { useImperativeHandle, useReducer, useRef, useState } from '@wordpress/element';
 import styles from './editor.module.css';
 
 /** @import {CSSProperties, Dispatch, KeyboardEventHandler, MouseEventHandler, Reducer, RefObject, SetStateAction} from "react" */
@@ -11,104 +11,106 @@ import styles from './editor.module.css';
 
 const placingInitialState = { isActive: false, placing: -1 };
 /** @type {Reducer<typeof placingInitialState, Partial<typeof placingInitialState>>} */
-const placingReducer = ( state, incoming ) => {
+const placingReducer = (state, incoming) => {
 	const nextIsPlacementMode = incoming.isActive ?? state.isActive;
 	return {
 		isActive: nextIsPlacementMode,
-		placing: nextIsPlacementMode ? incoming.placing ?? -1 : -1,
-	}
-}
+		placing: nextIsPlacementMode ? (incoming.placing ?? -1) : -1,
+	};
+};
 /**
  * @param {BlockAttributes} attributes
  * @param {BlockEditProps<BlockAttributes>['setAttributes']} setAttributes
  * @param {string} linerSelector
  */
-export const usePlacementMode = ( attributes, setAttributes, linerSelector ) => {
-	const [ { isActive, placing }, dispatch ] = useReducer(
+export const usePlacementMode = (attributes, setAttributes, linerSelector) => {
+	const [{ isActive, placing }, dispatch] = useReducer(
 		placingReducer,
-		placingInitialState
+		placingInitialState,
 	);
 
 	/** @type {Parameters<PlacingPopover>[0]['handle']} */
 	const placePopoverRef = useRef(null);
 
 	/** @type {ReturnType<typeof useRefEffect<HTMLElement>>} */
-	const effectPlacingPopoverAnchor = useRefEffect( ( element ) => {
-		placePopoverRef.current?.( element );
-	}, [] );
+	const effectPlacingPopoverAnchor = useRefEffect((element) => {
+		placePopoverRef.current?.(element);
+	}, []);
 
 	let bindItem;
 	let itemPopover;
-	if ( isActive ) {
+	if (isActive) {
 		const { images } = attributes;
 		/** @param {CSSProperties} style */
-		const setItemStyle = ( style ) => {
-			const itemData = images.at( placing );
-			if ( ! ( itemData ) ) return;
+		const setItemStyle = (style) => {
+			const itemData = images.at(placing);
+			if (!itemData) return;
 
 			/** @type {typeof style} */
 			const nextStyle = {};
 			itemData.style ||= {};
-			const sharedKeys = new Set( /** @type {Array<keyof typeof style>} */( [
-				...Object.keys( style ),
-				...Object.keys( itemData.style )
-			] ) );
-			for ( const key of sharedKeys ) {
-				const nextValue = style[ key ];
+			const sharedKeys = new Set(
+				/** @type {Array<keyof typeof style>} */ ([
+					...Object.keys(style),
+					...Object.keys(itemData.style),
+				]),
+			);
+			for (const key of sharedKeys) {
+				const nextValue = style[key];
 				// Omits keys with nullish values as a way to unset them.
-				if ( nextValue == null && key in style ) continue;
+				if (nextValue == null && key in style) continue;
 
-				nextStyle[ key ] = nextValue ?? itemData.style[ key ];
+				nextStyle[key] = nextValue ?? itemData.style[key];
 			}
-			images[ placing ] = { ...itemData, style: nextStyle };
-			setAttributes( { ...attributes, images: [ ...images ] } );
+			images[placing] = { ...itemData, style: nextStyle };
+			setAttributes({ ...attributes, images: [...images] });
 		};
 		/** @param {number} index */
-		bindItem = ( index ) => ({
-			ref:  placing === index ? effectPlacingPopoverAnchor : null,
+		bindItem = (index) => ({
+			ref: placing === index ? effectPlacingPopoverAnchor : null,
 			/** @type {MouseEventHandler<HTMLElement>} */
-			onClick: () => dispatch( {
-				// Deselects if selected.
-				placing: placing === index ? -1 : index
-			} ),
-			...( placing !== -1 && {
+			onClick: () =>
+				dispatch({
+					// Deselects if selected.
+					placing: placing === index ? -1 : index,
+				}),
+			...(placing !== -1 && {
 				/** @type {KeyboardEventHandler<HTMLElement>} */
-				onKeyDownCapture: ( event ) => {
+				onKeyDownCapture: (event) => {
 					const { key, currentTarget } = event;
 					const { defaultView } = currentTarget.ownerDocument;
-					const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[ key ];
-					if ( ! delta || ! defaultView ) return;
+					const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[key];
+					if (!delta || !defaultView) return;
 
 					event.preventDefault();
-					const crossAxis = /L|R/.test( key ) ? 'Column' : 'Row';
+					const crossAxis = /L|R/.test(key) ? 'Column' : 'Row';
 					const { getComputedStyle } = defaultView;
-					const place = /** @type {const} */( `grid${ crossAxis }End` );
-					const span = /** @type {const} */( `grid${ crossAxis }Start` );
+					const place = /** @type {const} */ (`grid${crossAxis}End`);
+					const span = /** @type {const} */ (`grid${crossAxis}Start`);
 					const gridElement = currentTarget.closest(linerSelector);
-					const imageData = images.at( placing );
-					const placeValue = imageData.style?.[ place ] ?? computeAutoPlacement(
-						getComputedStyle( gridElement ),
-						currentTarget,
-						/** @type {Lowercase<typeof crossAxis>} */(crossAxis.toLowerCase())
-					);
-					const spanValue = getComputedStyle( currentTarget )[ span ];
-					const min = 1 + ~~spanValue.replace( 'span ', '' );
+					const imageData = images.at(placing);
+					const placeValue =
+						imageData.style?.[place] ??
+						computeAutoPlacement(
+							getComputedStyle(gridElement),
+							currentTarget,
+							/** @type {Lowercase<typeof crossAxis>} */ (crossAxis.toLowerCase()),
+						);
+					const spanValue = getComputedStyle(currentTarget)[span];
+					const min = 1 + ~~spanValue.replace('span ', '');
 					/** @todo Having this hard coded makes no sense. Particularly, for the
 					 * rows which have no predictable end. */
 					const max = 13;
-					const nextPlaceValue = Math.max(
-						min,
-						Math.min( max, ~~placeValue + delta )
-					)
-					setItemStyle( { [ place ]: nextPlaceValue } );
-				}
-			} ),
-		} );
+					const nextPlaceValue = Math.max(min, Math.min(max, ~~placeValue + delta));
+					setItemStyle({ [place]: nextPlaceValue });
+				},
+			}),
+		});
 		itemPopover = isActive && (
 			<PlacingPopover
-				itemData={ images[ placing ] }
-				handle={ placePopoverRef }
-				setItemStyle={ setItemStyle }
+				itemData={images[placing]}
+				handle={placePopoverRef}
+				setItemStyle={setItemStyle}
 			/>
 		);
 	}
@@ -117,7 +119,7 @@ export const usePlacementMode = ( attributes, setAttributes, linerSelector ) => 
 		dispatch,
 		bindItem,
 		itemPopover,
-	}
+	};
 };
 
 /**
@@ -127,16 +129,17 @@ export const usePlacementMode = ( attributes, setAttributes, linerSelector ) => 
  * @param {HTMLElement} gridItem
  * @param {'column'|'row'} crossAxis
  */
-const computeAutoPlacement = ( gridStyleDeclaration, gridItem, crossAxis ) => {
-	const [ offsetLength, offsetAxis ] = 'column' === crossAxis
-		? [ 'offsetWidth', 'offsetLeft' ]
-		: [ 'offsetHeight', 'offsetTop' ];
-	const { [ offsetAxis ]: length, [ offsetLength ]: from } = gridItem;
-	const gridSize = parseFloat( gridStyleDeclaration.gridAutoRows );
+const computeAutoPlacement = (gridStyleDeclaration, gridItem, crossAxis) => {
+	const [offsetLength, offsetAxis] =
+		'column' === crossAxis
+			? ['offsetWidth', 'offsetLeft']
+			: ['offsetHeight', 'offsetTop'];
+	const { [offsetAxis]: length, [offsetLength]: from } = gridItem;
+	const gridSize = parseFloat(gridStyleDeclaration.gridAutoRows);
 	/** @¿ Can gap come back as a % value? If so, this doesn’t account for it. */
-	let gap = parseFloat( gridStyleDeclaration[ `${ crossAxis }-gap` ] );
-	if ( Number.isNaN( gap ) ) gap = 0;
-	return 1 + Math.round( ( from + length ) / ( gridSize + gap ) );
+	let gap = parseFloat(gridStyleDeclaration[`${crossAxis}-gap`]);
+	if (Number.isNaN(gap)) gap = 0;
+	return 1 + Math.round((from + length) / (gridSize + gap));
 };
 
 /**
@@ -150,47 +153,49 @@ const computeAutoPlacement = ( gridStyleDeclaration, gridItem, crossAxis ) => {
  */
 
 /** @param {PlacingPopoverProps} props */
-export const PlacingPopover = ( { itemData, handle, setItemStyle } ) => {
+export const PlacingPopover = ({ itemData, handle, setItemStyle }) => {
 	/** @type {ReturnType<typeof useState<HTMLElement>>} */
-	const [ anchor, setAnchor ] = useState();
-	useImperativeHandle( handle, () => setAnchor, [] );
-	if ( ! anchor || ! itemData ) return;
+	const [anchor, setAnchor] = useState();
+	useImperativeHandle(handle, () => setAnchor, []);
+	if (!anchor || !itemData) return;
 
-	const { style: { background } } = anchor;
+	const {
+		style: { background },
+	} = anchor;
 	const { gridColumnEnd, gridRowEnd } = itemData.style ?? {};
-	const [ disabled, text ] = ! [ gridRowEnd, gridColumnEnd ].some( Boolean )
-		? [ true, 'auto' ]
-		: [ false, `${
-					gridRowEnd == null ? 'auto' : gridRowEnd
-				} / ${
+	const [disabled, text] = ![gridRowEnd, gridColumnEnd].some(Boolean)
+		? [true, 'auto']
+		: [
+				false,
+				`${gridRowEnd == null ? 'auto' : gridRowEnd} / ${
 					gridColumnEnd == null ? 'auto' : gridColumnEnd
-				}`
-		  ]
+				}`,
+			];
 
 	return (
 		<Popover
-			anchor={ anchor }
-			animate={ false }
-			className={ styles.placeOverlay }
-			focusOnMount={ false }
-			placement={ 'overlay' }
-			variant={ 'unstyled' }
-			style={ { '--gc': background } }
+			anchor={anchor}
+			animate={false}
+			className={styles.placeOverlay}
+			focusOnMount={false}
+			placement={'overlay'}
+			variant={'unstyled'}
+			style={{ '--gc': background }}
 			__unstableSlotName="block-toolbar"
 		>
-			<div className={ styles.placePill }>
+			<div className={styles.placePill}>
 				<Button
 					accessibleWhenDisabled
-					disabled={ disabled }
+					disabled={disabled}
 					variant="link"
-					className={ styles.placeReset }
-					onClick={ () => {
-						setItemStyle( { gridRowEnd: void 0, gridColumnEnd: void 0 } );
-					} }
+					className={styles.placeReset}
+					onClick={() => {
+						setItemStyle({ gridRowEnd: void 0, gridColumnEnd: void 0 });
+					}}
 					label="Reset"
-					showTooltip={ ! disabled }
+					showTooltip={!disabled}
 				>
-					{ text }
+					{text}
 				</Button>
 			</div>
 		</Popover>

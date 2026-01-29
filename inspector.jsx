@@ -119,44 +119,40 @@ export const Controls = ({
 				>
 					Reset All
 				</ToolbarButton>
-				<ToolbarDropdownMenu
-					label="Breakpoints"
-					icon={desktop}
-					children={() => {
-						return (
-							<>
-								<MenuItemsChoice
-									choices={[
-										{
-											label: 'Narrow',
-											value: 'narrow',
-											info: '>= 300px',
-										},
-										{
-											label: 'Regular',
-											value: 'regular',
-											info: '>= 600px',
-										},
-										{
-											label: 'Wide',
-											value: 'wide',
-											info: '>= 900px',
-										},
-										{
-											label: 'Extra Wide',
-											value: 'x-wide',
-											info: '>= 1200px',
-										},
-									]}
-									value="wide"
-									onHover={() => {}}
-									onSelect={(v) => console.log('select', v)}
-								/>
-								<MenuItem onClick={() => {}}>Configure breakpoints</MenuItem>
-							</>
-						);
-					}}
-				/>
+				<ToolbarDropdownMenu label="Breakpoints" icon={desktop}>
+					{() => (
+						<>
+							<MenuItemsChoice
+								choices={[
+									{
+										label: 'Narrow',
+										value: 'narrow',
+										info: '>= 300px',
+									},
+									{
+										label: 'Regular',
+										value: 'regular',
+										info: '>= 600px',
+									},
+									{
+										label: 'Wide',
+										value: 'wide',
+										info: '>= 900px',
+									},
+									{
+										label: 'Extra Wide',
+										value: 'x-wide',
+										info: '>= 1200px',
+									},
+								]}
+								value="wide"
+								onHover={() => {}}
+								onSelect={(v) => console.log('select', v)}
+							/>
+							<MenuItem onClick={() => {}}>Configure breakpoints</MenuItem>
+						</>
+					)}
+				</ToolbarDropdownMenu>
 			</>
 		);
 	}
