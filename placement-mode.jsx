@@ -41,6 +41,9 @@ export const usePlacementMode = (attributes, setAttributes, linerSelector) => {
 	let itemPopover;
 	if (isActive) {
 		const { images } = attributes;
+		// For placement mode’s keyboard handling to work the elements must be focusable
+		// and if they’re unlinked they need an added tabindex.
+		const tabIndex = 'none' === attributes.linkTo ? -1 : undefined;
 		/** @param {CSSProperties} style */
 		const setItemStyle = (style) => {
 			const itemData = images.at(placing);
@@ -67,6 +70,7 @@ export const usePlacementMode = (attributes, setAttributes, linerSelector) => {
 		};
 		/** @param {number} index */
 		bindItem = (index) => ({
+			tabIndex,
 			ref: placing === index ? effectPlacingPopoverAnchor : null,
 			/** @type {MouseEventHandler<HTMLElement>} */
 			onClick: () =>
