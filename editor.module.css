@@ -17,6 +17,10 @@
 	outline: none;
 }
 
+.\$static {
+	pointer-events: none;
+}
+
 /* UI */
 .placeOverlay {
 	/* Keep behind the block toolbar. I hoped another slot like "__unstable-block-tools-after"

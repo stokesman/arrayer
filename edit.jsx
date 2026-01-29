@@ -41,7 +41,7 @@ export default (data) => {
 /**
  * @param {BlockEditProps<BlockAttributes>} props
  */
-const Edit = ({ attributes, clientId, setAttributes }) => {
+const Edit = ({ attributes, clientId, isSelected, setAttributes }) => {
 	const { images, method, breakpointSet, linkTo } = attributes;
 	const hasImages = images && images.length > 0;
 	const linerSelector = cS(baseClassname('/liner'));
@@ -141,6 +141,7 @@ const Edit = ({ attributes, clientId, setAttributes }) => {
 					linerClassname,
 					linerClassnameModifier,
 					isPlacementMode && styles.$placementMode,
+					!isSelected && styles.$static,
 				)}
 			>
 				{items}
