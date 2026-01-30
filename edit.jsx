@@ -29,12 +29,17 @@ import { usePlacementMode } from './placement-mode.jsx';
 /** @import { BlockAttributes, BlockEditProps, BlockScriptModuleData } from "$types" */
 /** @import { ItemPlacingProps } from './placement-mode.jsx' */
 
+/** @type {BlockScriptModuleData['partialBlockType']} */
 let partialBlockType;
+
+/** @type {string=} */
 let PEXELS_KEY;
+
 /** @param {BlockScriptModuleData} data */
 export default (data) => {
 	({ partialBlockType } = data);
-	PEXELS_KEY = data.pexelsKey;
+	// biome-ignore lint/suspicious/noAssignInExpressions: OCD but assigning in the expression allows the cleanest dead code elimination.
+	'0' === process.env.IS_BUILD && (PEXELS_KEY = data.pexelsKey);
 	return Edit;
 };
 
@@ -104,9 +109,9 @@ const Edit = ({ attributes, clientId, isSelected, setAttributes }) => {
 				setAttributes={setAttributes}
 				isPlacementMode={isPlacementMode}
 				dispatchPlacement={dispatchPlacement}
-				onMediaReplace={async (selectedItems) => {
-					setAttributes({ images: await getImageList(selectedItems) });
-				}}
+				onMediaReplace={(selectedItems) =>
+					setAttributes({ images: getImageList(selectedItems) })
+				}
 			/>
 		);
 	}
@@ -128,7 +133,9 @@ const Edit = ({ attributes, clientId, isSelected, setAttributes }) => {
 	let innards;
 	if (!items)
 		innards = [
-			images?.length === 0 ? (
+			// Dev-only message for when Pexels images are being fetched. If/when it’s possible
+			// to removing all images, this would need a separate condition to not falsly show.
+			'0' === process.env.IS_BUILD && images?.length === 0 ? (
 				'fetchin’ fotos…'
 			) : (
 				<Placehold setAttributes={setAttributes} />
@@ -271,8 +278,8 @@ const Placehold = ({ setAttributes }) => {
 				title: partialBlockType.title,
 				instructions: 'Drag and drop images, upload, or choose from your library.',
 			}}
-			onSelect={async (selectedImages) => {
-				const images = await getImageList(
+			onSelect={(selectedImages) => {
+				const images = getImageList(
 					/** @type {({url: string} & Record<string, *>)[]} selectedImages */
 					selectedImages,
 				);
@@ -286,96 +293,111 @@ const Placehold = ({ setAttributes }) => {
 			onError={() => {}}
 			addToGallery={false}
 		>
-			<Button
-				onClick={async () => {
-					if (PEXELS_KEY)
-						setAttributes({
-							images: [],
-						});
-					setAttributes({
-						images: await getImageList(),
-					});
-				}}
-				children="Fetch dem fotos…"
-			/>
+			{/* Dev-only button for quick image population.
+			    @ts-expect-error – MediaPlaceholder’s type falsly says it doesn’t accept children.*/}
+			{'0' === process.env.IS_BUILD && (
+				<Button
+					onClick={async () => {
+						// Immediately set images attribute so the placeholder isn’t shown.
+						if (PEXELS_KEY) setAttributes({ images: [] });
+						getDummyImageList &&
+							setAttributes({
+								images: await getDummyImageList(),
+							});
+					}}
+					children="Fetch dem fotos…"
+				/>
+			)}
 		</MediaPlaceholder>
 	);
 };
-const tiniestGif =
-	'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 /**
  * Prepares a list of image data for the `images` attribute. If not passed a list from the
  * media library, then either gets images from Pexels if a API key is available or creates
  * some dummy images.
  *
- * @param {({url: string} & Record<string, *>)[]} [mediaLibraryImageList]
+ * @param {({url: string} & Record<string, *>)[]} mediaLibraryImageList
  */
-const getImageList = async (mediaLibraryImageList) => {
-	if (mediaLibraryImageList)
-		return mediaLibraryImageList.map((data) => {
-			const { alt, caption, id, link } = data;
-			const isUploading = !('id' in data);
-			let height, width, url;
-			if (isUploading) {
-				[height, width, url] = [333, 333, data.url];
-			}
-			// The image was uploaded; `data` has a shape like an attachement post type.
-			else if ('media_details' in data) {
-				({ height, width, source_url: url } = data.media_details.sizes.full);
-			}
-			// Existing image; `data` has another shape.
-			else {
-				({ height, width, url } = data.sizes.full);
-			}
-			return {
-				alt,
-				aspectRatio: width / height,
-				caption,
-				id,
-				link,
-				src: url,
-			};
-		});
-	if (!PEXELS_KEY)
-		return Array.from(
-			{
-				length: 28,
-			},
-			() => {
-				const width = [250, 300, 450, 600, 650][Math.floor(Math.random() * 5)];
-				const height = [250, 300, 450, 600, 650][Math.floor(Math.random() * 5)];
-				return {
-					src: tiniestGif,
-					style: {
-						background: [
-							'peachpuff',
-							'papayawhip',
-							'floralwhite',
-							'cornsilk',
-							'gainsboro',
-							'whitesmoke',
-						][Math.floor(Math.random() * 6)],
-						aspectRatio: `${width} / ${height}`,
-					},
-					aspectRatio: width / height,
-				};
-			},
-		);
-	const client = window.pexels.createClient(PEXELS_KEY);
-	const query = ['winding', 'rolling', 'bokeh'][Math.floor(Math.random() * 3)];
-	const page = Math.ceil(Math.random() * 9);
-	// console.log('pexeling', {query, page})
-	const { photos } = await client.photos.search({
-		query,
-		page,
-		per_page: 24,
+const getImageList = (mediaLibraryImageList) =>
+	mediaLibraryImageList.map((data) => {
+		const { alt, caption, id, link } = data;
+		const isUploading = !('id' in data);
+		let height, width, url;
+		if (isUploading) {
+			[height, width, url] = [333, 333, data.url];
+		}
+		// The image was uploaded; `data` has a shape like an attachement post type.
+		else if ('media_details' in data) {
+			({ height, width, source_url: url } = data.media_details.sizes.full);
+		}
+		// Existing image; `data` has another shape.
+		else {
+			({ height, width, url } = data.sizes.full);
+		}
+		return {
+			alt,
+			aspectRatio: width / height,
+			caption,
+			id,
+			link,
+			src: url,
+		};
 	});
-	return photos.map(({ avg_color, src: { large }, width, height }) => ({
-		src: large,
-		aspectRatio: width / height,
-		style: {
-			background: avg_color,
-		},
-	}));
-};
+
+/** @typedef {ReturnType< typeof getImageList >[0]} ImageListItem */
+/** @typedef {Pick< ImageListItem, 'src' | 'aspectRatio' > & { style: CSSProperties }} DummyImageListItem  */
+
+/**
+ * Dev-only – populates dummy images in the block.
+ * @type {(() => Promise< DummyImageListItem[] >) | false}
+ */
+const getDummyImageList =
+	'0' === process.env.IS_BUILD &&
+	(async () => {
+		if (!PEXELS_KEY) {
+			const tiniestGif =
+				'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+			return Array.from(
+				{
+					length: 28,
+				},
+				() => {
+					const width = [250, 300, 450, 600, 650][Math.floor(Math.random() * 5)];
+					const height = [250, 300, 450, 600, 650][Math.floor(Math.random() * 5)];
+					return {
+						src: tiniestGif,
+						style: {
+							background: [
+								'peachpuff',
+								'papayawhip',
+								'floralwhite',
+								'cornsilk',
+								'gainsboro',
+								'whitesmoke',
+							][Math.floor(Math.random() * 6)],
+							aspectRatio: `${width} / ${height}`,
+						},
+						aspectRatio: width / height,
+					};
+				},
+			);
+		}
+
+		const client = window.pexels.createClient(PEXELS_KEY);
+		const query = ['winding', 'rolling', 'bokeh'][Math.floor(Math.random() * 3)];
+		const page = Math.ceil(Math.random() * 9);
+		// console.log('pexeling', {query, page})
+		const { photos } = await client.photos.search({
+			query,
+			page,
+			per_page: 24,
+		});
+		return photos.map(({ avg_color, src: { large }, width, height }) => ({
+			src: large,
+			aspectRatio: width / height,
+			style: {
+				background: avg_color,
+			},
+		}));
+	});

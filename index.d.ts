@@ -33,7 +33,7 @@ export type BlockScriptModuleData = {
 		BlockDefinition,
 		'name' | 'title' | 'description' | 'attributes' | 'supports'
 	>;
-	pexelsKey: string | null;
+	pexelsKey?: string;
 	restPaths: Record<string, string>;
 };
 

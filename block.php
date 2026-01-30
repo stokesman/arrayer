@@ -44,14 +44,15 @@ function get_from_dir( $relPath ){
 add_filter(
 	'script_module_data_s8-arrayer-block',
 	function ( array $data ): array {
-		wp_enqueue_script( 'pexels', plugins_url( 'lib/pexels.js', __FILE__ ), [], '1.4.0' );
-		// If pexels-key.php is available its contained key is used to load images from pexels.
-		$pexels_file = plugin_dir_path( __FILE__ ) . 'pexels-key.php';
-		if ( file_exists( $pexels_file ) ) $pexels_key = get_from_dir( 'pexels-key.php');
-		else $pexels_key = 'null';
+		// Adds the pexels API key if in “development” and its file exists.
+		if (WP_DEBUG) {
+			wp_enqueue_script( 'pexels', plugins_url( 'lib/pexels.js', __FILE__ ), [], '1.4.0' );
+			$pexels_file = plugin_dir_path( __FILE__ ) . 'pexels-key.php';
+			if ( file_exists( $pexels_file ) ) $pexels_key = get_from_dir( 'pexels-key.php');
+			$data['pexelsKey'] = $pexels_key;
+		}
 
 		$blockType = json_decode( get_from_dir( 'block.json' ) );
-
 		$editor_style_id = generate_block_asset_handle(
 			$blockType->name,
 			'editorStyle'
@@ -69,9 +70,8 @@ add_filter(
 		return [
 			'editorStyleId'    => $editor_style_id,
 			'partialBlockType' => $partialBlockType,
-			'pexelsKey'        => $pexels_key,
 			'restPaths'        => REST_PATHS,
-		];
+		] + $data;
 	}
 );
 

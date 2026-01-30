@@ -5,8 +5,8 @@
   "description": "",
   "type": "module",
   "scripts": {
-    "bundle": "bun ./lib/build.js --minify",
-    "dev": "bun ./lib/build.js --watch",
+    "bundle": "cross-env IS_BUILD=1 bun ./lib/build.js --minify",
+    "dev": "cross-env IS_BUILD=0 bun ./lib/build.js --watch",
     "prep": "shx echo \"type $ = $(cat block.json); export default $;\" > block.json.d.ts",
     "test": "echo \"Error: no test specified\" && exit 1",
     "postpack": "tarball=$(npm list --depth 0 | sed 's/@/-/g; s/ .*/.tgz/g; 1q;'); tar -tf $tarball | sed 's/^package\\///' | zip -@r demo-wp-masonry-block; rm $tarball"
@@ -29,6 +29,7 @@
     "@wordpress/i18n": "^6.9.0",
     "@wordpress/icons": "^11.3.0",
     "@wordpress/notices": "^5.36.0",
+    "cross-env": "^10.1.0",
     "shx": "^0.4.0"
   },
   "dependencies": {
