@@ -235,6 +235,7 @@ const itemWithLightbox = ({ placingProps, className, src, style }, index, blockI
 			id={id}
 			key={index}
 			style={{ '--gc': style.background }}
+			closedby="any"
 		>
 			<button
 				type="button"

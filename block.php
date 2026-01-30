@@ -258,7 +258,7 @@ function item_with_lightbox($args, $index, $block_id) {
 		</button>
 		HTML,
 		<<<HTML
-		<dialog id="$id" class="$dialog_class" style="$style">
+		<dialog id="$id" class="$dialog_class" style="$style" closedby="any">
 			<button class="$close_btn_class" autofocus command="close" commandfor="$id">Close</button>
 			<img class="$content_class" src="$src">
 		</dialog>
