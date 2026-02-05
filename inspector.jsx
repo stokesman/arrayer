@@ -171,14 +171,9 @@ export const Controls = ({
 	return (
 		<>
 			<BlockControls group="block">
-				<ToolbarButton
-					icon={methodIcons[attributes.method]}
-					label={`Method: ${attributes.method}`}
-					onClick={() =>
-						setAttributes({
-							method: attributes.method === 'biaxial' ? 'columnar' : 'biaxial',
-						})
-					}
+				<LayoutMethodMenu
+					value={attributes.method}
+					onChange={(value) => setAttributes({ method: value })}
 				/>
 				<Link attributes={attributes} setAttributes={setAttributes} />
 				<ToolbarButton
@@ -216,6 +211,53 @@ export const Controls = ({
 				/>
 			</BlockControls>
 		</>
+	);
+};
+
+/**
+ * @param {Object} $
+ * @param {BlockAttributes['method']} $.value
+ * @param {(v: BlockAttributes['method']) => void} $.onChange
+ */
+const LayoutMethodMenu = ({ value, onChange }) => {
+	/** @type {{label: string, value: BlockAttributes['method'], info: string}[]} */
+	const optionList = [
+		{
+			label: 'Biaxial',
+			value: 'biaxial',
+			info: 'Interleave in both axes',
+		},
+		{
+			label: 'Columnar',
+			value: 'columnar',
+			info: 'Interleave in vertical axis',
+		},
+	];
+	const renderMenu = () => {
+		const options = optionList.map((option) => {
+			const isSelected = option.value === value;
+			return (
+				<MenuItem
+					icon={methodIcons[option.value]}
+					value={option.value}
+					info={option.info}
+					isSelected={isSelected}
+					onClick={() => onChange(option.value)}
+					className={cN('components-dropdown-menu__menu-item', isSelected && 'is-active')}
+					iconPosition="left"
+					role="menuitemradio"
+				>
+					{option.label}
+				</MenuItem>
+			);
+		});
+		return <MenuGroup>{...options}</MenuGroup>;
+	};
+
+	return (
+		<ToolbarDropdownMenu label="Layout" icon={methodIcons[value]}>
+			{renderMenu}
+		</ToolbarDropdownMenu>
 	);
 };
 
